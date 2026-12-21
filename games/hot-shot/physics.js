@@ -2,11 +2,14 @@
 // x = sideways, h = height, z = depth (0 = your hand, D = rim centre). Shared by the game and node tests.
 (function (root) {
   const P = {
-    G: 9.8, D: 2.2, HR: 2.54, H0: 1.6, R: 0.23, BR: 0.12, TUBE: 0.018,
-    BOARD: { dz: 0.35, w: 1.8, below: 0.12, above: 0.93 },     // board plane is dz behind the rim centre
+    G: 9.8, D: 1.54, HR: 2.30, H0: 1.6, R: 0.23, BR: 0.12, TUBE: 0.018,
+    // board size measured from the hoop art (shared/img/hs_hoop.json): metres around the rim centre
+    BOARD: { dz: 0.28, w: 1.30, below: 0.14, above: 0.63 },
     E_RIM: 0.5, E_BOARD: 0.62,
-    VZ: 2.347, LOFT: 2.38,                                      // the perfect shot: vz and vh = LOFT x vz
+    VZ: 1.93,
   };
+  // loft that makes power 1 land exactly in the rim
+  P.LOFT = (P.HR - P.H0 + P.G * P.D * P.D / (2 * P.VZ * P.VZ)) / P.D;
   P.boardZ = () => P.D + P.BOARD.dz;
   // launch from the hand; pe = effective power (1 = perfect), x target in metres at rim depth
   P.launch = (pe, xt) => { const vz = P.VZ * pe, T = P.D / vz; return { x: 0, h: P.H0, z: 0, vx: xt / T, vh: P.LOFT * vz, vz, t: 0, rim: 0, board: 0, made: false, swish: false, inNet: false, spin: 0 } };

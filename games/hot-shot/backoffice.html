@@ -31,10 +31,11 @@
   <div class="col">
     <section class="card">
       <h2>Economy</h2>
-      <p class="h">Free play, no bet. A run lasts until the first miss. Make = 1 point, swish (nothing but net) = 2, and ON FIRE (that many swishes in a row) doubles points. The run pays the highest tier its score reached. This is a skill game, so payout depends on the player: the simulator below estimates it with the game's own physics and shot help.</p>
+      <p class="h">Free play, no bet. A run gives the player a few balls, and each miss costs one. Make = 1 point, swish (nothing but net) = 2, and ON FIRE (that many swishes in a row) doubles points. The run pays the highest tier its score reached. This is a skill game, so payout depends on the player: the simulator below estimates it with the game's own physics and shot help.</p>
       <div class="g3">
         <label>Free runs per day<input id="RUNS" inputmode="numeric"></label>
         <label>Swishes for ON FIRE<input id="FIRE" inputmode="numeric"></label>
+        <label>Balls per run<input id="LIVES" inputmode="numeric"></label>
       </div>
     </section>
     <section class="card">
@@ -67,11 +68,11 @@
 <script>
 const $=id=>document.getElementById(id);
 const CUR=HSM.load();
-function fill(c){$('RUNS').value=c.RUNS;$('FIRE').value=c.FIRE;
+function fill(c){$('RUNS').value=c.RUNS;$('FIRE').value=c.FIRE;$('LIVES').value=c.LIVES;
   $('tiersF').innerHTML='<div class="drow" style="color:var(--mute);font-size:12px;grid-template-columns:1fr 1fr"><span>Score</span><span>Prize ($)</span></div>'+
     c.TIERS.map(([s,v],i)=>`<div class="drow" style="grid-template-columns:1fr 1fr"><label><input data-s="${i}" value="${s}" inputmode="numeric" aria-label="Tier ${i+1} score"></label><label><input data-v="${i}" value="${(v/100).toFixed(2)}" inputmode="decimal" aria-label="Tier ${i+1} prize"></label></div>`).join('')}
 function read(){let ok=true;const num=(el,min,max)=>{const v=parseFloat(el.value),g=isFinite(v)&&v>=min&&v<=max;el.classList.toggle('bad',!g);if(!g)ok=false;return v};
-  const c=JSON.parse(JSON.stringify(HSM.DEFAULTS));c.RUNS=Math.round(num($('RUNS'),1,1000));c.FIRE=Math.round(num($('FIRE'),2,20));
+  const c=JSON.parse(JSON.stringify(HSM.DEFAULTS));c.RUNS=Math.round(num($('RUNS'),1,1000));c.FIRE=Math.round(num($('FIRE'),2,20));c.LIVES=Math.round(num($('LIVES'),1,10));
   c.TIERS=c.TIERS.map((t,i)=>[Math.round(num(document.querySelector(`[data-s="${i}"]`),1,10000)),Math.round(num(document.querySelector(`[data-v="${i}"]`),0,100000)*100)]);
   for(let i=1;i<c.TIERS.length;i++)if(c.TIERS[i][0]<=c.TIERS[i-1][0]){ok=false;document.querySelector(`[data-s="${i}"]`).classList.add('bad')}
   return ok?c:null}
@@ -86,7 +87,7 @@ async function run(){const c=read();if(!c){$('status').textContent='Fix the fiel
   $('status').textContent=`Done: ${n} runs per skill in ${((performance.now()-t0)/1000).toFixed(1)} s.`;$('run').disabled=false}
 function liveBanner(){$('live').classList.toggle('on',!!localStorage.getItem(HSM.KEY))}
 $('run').onclick=run;
-$('apply').onclick=()=>{const c=read();if(!c)return;localStorage.setItem(HSM.KEY,JSON.stringify({RUNS:c.RUNS,FIRE:c.FIRE,TIERS:c.TIERS}));liveBanner();$('status').textContent='Applied: the game in this browser now uses this config.'};
+$('apply').onclick=()=>{const c=read();if(!c)return;localStorage.setItem(HSM.KEY,JSON.stringify({RUNS:c.RUNS,FIRE:c.FIRE,LIVES:c.LIVES,TIERS:c.TIERS}));liveBanner();$('status').textContent='Applied: the game in this browser now uses this config.'};
 $('reset').onclick=()=>{fill(HSM.DEFAULTS);$('status').textContent='Form reset to the shipped defaults (not yet applied to the game).'};
 $('clearLive').onclick=()=>{localStorage.removeItem(HSM.KEY);liveBanner();$('status').textContent='Test config removed. The game uses the shipped defaults again.'};
 fill(CUR);liveBanner();
