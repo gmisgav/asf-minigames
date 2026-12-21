@@ -180,9 +180,9 @@ function initAudio(){
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   ac=new AC();master=ac.createGain();master.connect(ac.destination);
   sfxG=ac.createGain();sfxG.gain.value=.9;sfxG.connect(master);
-  musG=ac.createGain();musG.gain.value=.28;musG.connect(master);
+  musG=ac.createGain();musG.gain.value=.14;musG.connect(master);
   SFX.forEach(n=>load(n,'../../shared/sfx/'+n+'.mp3'));
-  load('music','../../shared/music.mp3').then(()=>{if(!buf.music)return;const s=ac.createBufferSource();s.buffer=buf.music;s.loop=true;s.connect(musG);s.start()});
+  load('music','../../shared/music.mp3?v=2').then(()=>{if(!buf.music)return;const s=ac.createBufferSource();s.buffer=buf.music;s.loop=true;s.connect(musG);s.start()});
   setMute(muted);
 }
 function play(n,vol=1,rate=1){if(!ac||!buf[n])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];s.playbackRate.value=rate;g.gain.value=vol;s.connect(g);g.connect(sfxG);s.start()}

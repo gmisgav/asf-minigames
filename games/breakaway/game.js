@@ -6,9 +6,9 @@ const CFG=BRM.load(),STEPS=CFG.STEPS,W=1152,H=640;
 const $=id=>document.getElementById(id);
 const cv=$('cv'),cx=cv.getContext('2d'),fx=$('fx'),fc=fx.getContext('2d'),lc=$('led').getContext('2d');
 const img=s=>{const i=new Image();i.src=s;return i};
-const logo=img('../../shared/img/logo.png'),ATL=img('../../shared/img/breakaway.webp?v=2612211603');
-const BG={bb:img('../../shared/img/bb_court.jpg?v=2612211603'),sc:img('../../shared/img/sc_pitch.jpg?v=2612211603')};
-let MAP=null;fetch('../../shared/img/breakaway.json?v=2612211603').then(r=>r.json()).then(m=>MAP=m).catch(()=>{});
+const logo=img('../../shared/img/logo.png'),ATL=img('../../shared/img/breakaway.webp?v=2612211610');
+const BG={bb:img('../../shared/img/bb_court.jpg?v=2612211610'),sc:img('../../shared/img/sc_pitch.jpg?v=2612211610')};
+let MAP=null;fetch('../../shared/img/breakaway.json?v=2612211610').then(r=>r.json()).then(m=>MAP=m).catch(()=>{});
 ASFCoins.load('../../shared/img/coin.webp');
 const money=c=>'$'+(c/100).toFixed(2),short=c=>c%100==0?'$'+c/100:'$'+(c/100).toFixed(2);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=u=>{u=clamp(u,0,1);return 1-Math.pow(1-u,3)},eio=u=>{u=clamp(u,0,1);return u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2};
@@ -40,9 +40,9 @@ function initAudio(){
   if(ac){if(ac.state=='suspended')ac.resume();return}
   try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
   master=ac.createGain();master.connect(ac.destination);master.gain.value=muted?0:1;
-  sfxG=ac.createGain();sfxG.connect(master);musG=ac.createGain();musG.gain.value=.22;musG.connect(master);
+  sfxG=ac.createGain();sfxG.connect(master);musG=ac.createGain();musG.gain.value=.14;musG.connect(master);
   SFX.forEach(n=>load(n,'../../shared/sfx/'+n+'.mp3'));
-  load('music','../../shared/music.mp3').then(()=>{if(!buf.music)return;const s=ac.createBufferSource();s.buffer=buf.music;s.loop=true;s.connect(musG);s.start()});
+  load('music','../../shared/music.mp3?v=2').then(()=>{if(!buf.music)return;const s=ac.createBufferSource();s.buffer=buf.music;s.loop=true;s.connect(musG);s.start()});
 }
 function play(n,vol=1,rate=1){if(!ac||!buf[n])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];s.playbackRate.value=rate;g.gain.value=vol;s.connect(g);g.connect(sfxG);s.start()}
 const ICON={on:'<svg viewBox="0 0 24 24" fill="#ffd34d"><path d="M4 9h4l5-4v14l-5-4H4zM16 8a5 5 0 0 1 0 8M18.5 5.5a8.5 8.5 0 0 1 0 13" stroke="#ffd34d" stroke-width="2" fill-rule="evenodd"/></svg>',off:'<svg viewBox="0 0 24 24" fill="#8ea2d4"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l6 6M22 9l-6 6" stroke="#8ea2d4" stroke-width="2"/></svg>'};
