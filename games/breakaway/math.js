@@ -30,14 +30,31 @@
     let b = Math.floor(rnd() * 2); if (b >= a) b++;
     return [a, b].sort();
   };
-  M.plan = (cfg, d, rnd) => Array.from({ length: cfg.STEPS }, () => M.cover(cfg, d, rnd));
+  // Each step's open lanes hide their own Bonus Cash amount, added to your pot when you pick that lane.
+  // L(k) = expected pot after beating k defenders = BASE x RTP / s^k, so stopping anywhere returns RTP.
+  // D(k) = L(k) - L(k-1) is the average amount in an open lane at step k; with two open lanes one is
+  // worth D(1+r) and the other D(1-r). Amounts are hidden until the pick, so no lane is "better" in advance.
+  M.SPREAD = [0.4, 0.5, 0.6];
+  M.L = (cfg, d, k) => k <= 0 ? 0 : Math.min(cfg.CAP, cfg.RTP / Math.pow(M.s(cfg, d), k)) * cfg.BASE;
+  M.D = (cfg, d, k) => M.L(cfg, d, k) - M.L(cfg, d, k - 1);
+  M.step = (cfg, d, k, rnd = Math.random) => {
+    const cov = M.cover(cfg, d, rnd), D = M.D(cfg, d, k), open = [0, 1, 2].filter(l => !cov.includes(l)), vals = [0, 0, 0];
+    if (open.length == 1) vals[open[0]] = Math.max(1, Math.round(D));
+    else { const r = M.SPREAD[Math.floor(rnd() * M.SPREAD.length)], hi = rnd() < .5;
+      vals[open[0]] = Math.max(1, Math.round(D * (hi ? 1 + r : 1 - r))); vals[open[1]] = Math.max(1, Math.round(D * (hi ? 1 - r : 1 + r))); }
+    return { cov, vals };
+  };
+  M.plan = (cfg, d, rnd) => Array.from({ length: cfg.STEPS }, (_, i) => M.step(cfg, d, i + 1, rnd));
+  M.maxStep = (cfg, d, k) => Math.round(M.D(cfg, d, k) * (cfg.DIFF[d].p2 < 1 ? 1 + Math.max(...M.SPREAD) : 1));
+  M.top = (cfg, d) => Array.from({ length: cfg.STEPS }, (_, i) => M.maxStep(cfg, d, i + 1)).reduce((a, b) => a + b, 0);
   // Monte Carlo: players pick a random lane each time and stop after `target` defenders
+  // Monte Carlo with the game's own plan: players pick a random lane and stop after `target` defenders
   M.simulate = (cfg, d, target, n) => {
     let pay = 0, wins = 0, sq = 0, best = 0;
     for (let i = 0; i < n; i++) {
-      const tg = typeof target == 'function' ? target() : target; let k = 0;
-      while (k < tg && !M.cover(cfg, d).includes(Math.floor(Math.random() * 3))) k++;
-      const p = k == tg ? M.mult(cfg, d, k) : 0; pay += p; sq += p * p; if (p > 0) wins++; if (p > best) best = p;
+      const tg = typeof target == 'function' ? target() : target; let pot = 0, k = 0;
+      for (; k < tg; k++) { const st = M.step(cfg, d, k + 1), l = Math.floor(Math.random() * 3); if (st.cov.includes(l)) break; pot += st.vals[l] }
+      const p = k == tg ? pot / cfg.BASE : 0; pay += p; sq += p * p; if (p > 0) wins++; if (p > best) best = p;
     }
     const mean = pay / n; return { rtp: mean, hit: wins / n, sd: Math.sqrt(Math.max(0, sq / n - mean * mean)), best };
   };
