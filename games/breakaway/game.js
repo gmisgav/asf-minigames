@@ -13,7 +13,9 @@ ASFCoins.load('../../shared/img/coin.webp');
 const money=c=>'$'+(c/100).toFixed(2),short=c=>c%100==0?'$'+c/100:'$'+(c/100).toFixed(2);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=u=>{u=clamp(u,0,1);return 1-Math.pow(1-u,3)},eio=u=>{u=clamp(u,0,1);return u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2};
 const today=()=>new Date().toISOString().slice(0,10);
-const pot=()=>S.run?S.run.got.reduce((a,b)=>a+b,0):0,maxAt=k=>BRM.maxStep(CFG,S.diff,k),topPrize=d=>BRM.top(CFG,d==null?S.diff:d);
+const pot=()=>S.run?S.run.pot:0,topPrize=d=>BRM.top(CFG,d==null?S.diff:d);
+// whole-cent amounts each lane adds to the pot at this step (shown on the floor before you pick)
+const addsFor=(st,p)=>BRM.adds(CFG,S.diff,st,p).map(v=>Math.max(1,Math.round(v)));
 // sport look: vanishing point (hoop / goal) in the background photo, words, finish move
 const SP={
   bb:{name:'BASKETBALL',short:'HOOPS',vx:.5,vy:.36,fin:'SLAM DUNK!',stop:'STOLEN!',beat:['CROSSOVER!','SPIN MOVE!','CROSSOVER!'],finTag:'DUNK'},
@@ -27,7 +29,7 @@ let phase='idle',t=0,ledFlash=0,started=false,shown=0,shake=0;
 let anim=null,reveal=null,lastPick=-1,flash=null;
 const floats=[],bills=[];
 const ATT={x:W/2,lane:1,ph:0},DEF={on:false};
-const AY=H+26,AH=318,DY=372,DH=168,FARY=300,FARH=78;      // attacker ground/height, defender engaged and far
+const AY=H+64,AH=318,DY=372,DH=168,FARY=300,FARH=78;      // attacker ground/height, defender engaged and far
 const LA=[-210,0,210],LD=[-118,0,118];                     // lane offsets at attacker depth / defender depth
 
 /* ---------- audio ---------- */
@@ -108,7 +110,7 @@ const zoomAt=k=>1+k*.085;
 function startRun(){
   if(S.day!==today()){S.day=today();S.runs=CFG.RUNS}
   if(S.runs<=0){$('out').style.display='flex';return}
-  S.runs--;S.run={k:0,got:[],plan:BRM.plan(CFG,S.diff)};reveal=null;lastPick=-1;ATT.x=W/2;ATT.lane=1;
+  S.runs--;S.run={k:0,got:[],pot:Math.round(BRM.P0(CFG)),plan:BRM.plan(CFG,S.diff)};S.run.adds=addsFor(S.run.plan[0],S.run.pot);reveal=null;lastPick=-1;ATT.x=W/2;ATT.lane=1;
   play('whoosh',.5,.9);play('kaching',.35,1.4);intro();
 }
 // the next defender jogs in from deep and sets up in front of you
@@ -116,22 +118,28 @@ function intro(){phase='intro';anim={kind:'intro',t0:t,dur:.7};DEF.on=true;play(
 function pick(l){
   if(phase!='choose'||!S.run)return;initAudio();
   const k1=S.run.k+1,cov=S.run.plan[k1-1].cov,ok=!cov.includes(l),show=cov.includes(l)?l:cov[Math.floor(Math.random()*cov.length)];
-  lastPick=l;flash={st:S.run.plan[k1-1],lane:l,t0:t+.62};phase='move';anim={kind:'move',t0:t,dur:1.25,lane:l,ok,show,k1,hit:false};
+  lastPick=l;flash={st:S.run.plan[k1-1],adds:S.run.adds,lane:l,t0:t+.5};phase='move';anim={kind:'move',t0:t,dur:1.25,lane:l,ok,show,k1,hit:false};
   play('whoosh',.7,1.1);play('click',.4);ui();
 }
 function moveDone(a){
   if(!a.ok){fail(a);return}
-  const v=S.run.plan[a.k1-1].vals[a.lane];S.run.got.push(v);S.run.k=a.k1;play('pop',.6,1.1);play('chime',.45,1+a.k1*.06);
+  const v=S.run.adds[a.lane];S.run.got.push(v);S.run.pot+=v;S.run.k=a.k1;if(a.k1<STEPS)S.run.adds=addsFor(S.run.plan[a.k1],S.run.pot);play('pop',.6,1.1);play('chime',.45,1+a.k1*.06);
   floats.push({x:W/2,y:200,txt:SP[S.sport].beat[a.lane],col:'#fff',t0:t,size:40});
   floats.push({x:W/2,y:250,txt:'+'+short(v)+'  ·  POT '+short(pot()),col:'#ffd34d',t0:t+.08,size:32});
   ledFlash=Math.max(ledFlash,.45);
   if(a.k1>=STEPS){finish();return}
   intro();
 }
+// what you missed: from step `from` on, take the biggest OPEN lane every time, starting from pot p
+function missed(plan,from,p,first){
+  const rows=[];for(let k=from;k<=STEPS;k++){const st=plan[k-1],adds=k==from&&first?first:addsFor(st,p);
+    let best=-1;for(let l=0;l<3;l++)if(!st.cov.includes(l)&&(best<0||adds[l]>adds[best]))best=l;rows.push({st,adds,best});p+=adds[best]}
+  return {rows,bestPot:p};
+}
 function fail(a){
   phase='end';const k=S.run.k,lost=pot();play('impact',.95);setTimeout(()=>play('vanish',.5),250);shake=14;
   banner(SP[S.sport].stop,k>0?'Lost '+money(lost):'No prize this time',true);
-  reveal={why:'fail',from:a.k1,plan:S.run.plan,got:S.run.got,lane:a.lane,k};S.run=null;ledFlash=0;
+  reveal={why:'fail',from:a.k1,plan:S.run.plan,got:S.run.got,lane:a.lane,k,adds:S.run.adds,...missed(S.run.plan,a.k1,S.run.pot,S.run.adds)};S.run=null;ledFlash=0;
   setTimeout(()=>{if(phase=='end'&&S.runs<=0)$('out').style.display='flex'},2600);ui();
 }
 function cashOut(){
@@ -140,7 +148,7 @@ function cashOut(){
   const [sx,sy]=toScreen(W/2,AY-AH*.6);burst(sx,sy,m>=5?60:30);ASFCoins.a2b(sx,sy-40,win,{target:$('bal'),delay:.15,big:m>=10});if(m>=5)rain(m>=20?60:30);
   play('kaching',.8);setTimeout(()=>play('coins',.6),80);if(m>=3)setTimeout(()=>play('sparkle',.6),300);
   banner(m>=10?'BIG WIN!':'PRIZE TAKEN!','+'+money(win)+' BONUS CASH');ledFlash=1;
-  reveal={why:'cash',from:k+1,plan:S.run.plan,got:S.run.got,k};S.run=null;phase='end';DEF.on=true;anim={kind:'hold',t0:t,dur:0};ui();
+  reveal={why:'cash',from:k+1,plan:S.run.plan,got:S.run.got,k,...(k<STEPS?missed(S.run.plan,k+1,S.run.pot,S.run.adds):{rows:[],bestPot:win})};S.run=null;phase='end';DEF.on=true;anim={kind:'hold',t0:t,dur:0};ui();
 }
 function finish(){
   phase='finish';anim={kind:'finish',t0:t,dur:2.1,paid:false};play('whoosh',.8,.8);ui();
@@ -150,7 +158,7 @@ function finishPay(){
   const [sx,sy]=toScreen(W/2,H*.38);burst(sx,sy,90);ASFCoins.a2b(sx,sy,win,{target:$('bal'),delay:.6,big:true});rain(80);
   play('impact',.7);play('kaching',.9);play('chime',.7);setTimeout(()=>play('coins',.7),100);setTimeout(()=>play('sparkle',.7),300);setTimeout(()=>play('flutter',.6),500);
   banner(SP[S.sport].fin,'+'+money(win)+' BONUS CASH');ledFlash=1;shake=10;
-  reveal={why:'done',from:STEPS+1,plan:S.run.plan,got:S.run.got,k:STEPS};S.run=null;
+  reveal={why:'done',from:STEPS+1,plan:S.run.plan,got:S.run.got,k:STEPS,rows:[],bestPot:win};S.run=null;
   setTimeout(()=>{phase='end';ui();if(S.runs<=0)$('out').style.display='flex'},1400);
 }
 function banner(txt,amt,red){$('bTxt').textContent=txt;$('bTxt').className=red?'red':'';$('bAmt').textContent=amt||'';$('bAmt').className=red?'lose':'';const b=$('banner');b.classList.remove('on');void b.offsetWidth;b.classList.add('on')}
@@ -180,22 +188,29 @@ function ball(c,x,y,r,spin){
   c.restore();
 }
 // floor arrows you tap to choose
+// the three choices as glowing spots on the floor at the defender's feet: LEFT, MIDDLE (straight ahead), RIGHT
 function drawLanes(c){
   if(phase!='choose')return;
-  for(const l of [0,2]){
-    const x=W/2+(l-1)*300,y=500,a=.65+.35*Math.sin(t*5+l);
-    c.save();c.translate(x,y);c.rotate((l-1)*1.1);c.globalAlpha=a;
-    c.shadowColor='#ffd34d';c.shadowBlur=16;c.fillStyle='rgba(255,211,77,.9)';
-    for(let i=0;i<2;i++){const yy=-i*22-((t*40)%22);c.beginPath();c.moveTo(-26,yy+10);c.lineTo(0,yy-12);c.lineTo(26,yy+10);c.lineTo(16,yy+14);c.lineTo(0,yy);c.lineTo(-16,yy+14);c.closePath();c.fill()}
-    c.restore();text(c,l?'RIGHT':'LEFT',x,y+46,22,'#fff');
+  for(let l=0;l<3;l++){
+    const x=W/2+LD[l]*1.5,y=DY+8,a=.7+.3*Math.sin(t*5+l*1.3);
+    c.save();c.globalAlpha=a;c.shadowColor='#ffd34d';c.shadowBlur=18;
+    c.fillStyle='rgba(245,184,33,.32)';c.beginPath();c.ellipse(x,y,78,19,0,0,7);c.fill();
+    c.lineWidth=3;c.strokeStyle='#ffd34d';c.stroke();c.shadowBlur=0;
+    // chevron pointing the way you go
+    c.translate(x,y-34);c.rotate([-.9,0,.9][l]);c.fillStyle='#ffd34d';
+    for(let i=0;i<2;i++){const yy=-i*14-((t*28)%14);c.beginPath();c.moveTo(-16,yy+7);c.lineTo(0,yy-8);c.lineTo(16,yy+7);c.lineTo(10,yy+10);c.lineTo(0,yy+1);c.lineTo(-10,yy+10);c.closePath();c.fill()}
+    c.restore();
+    text(c,'+'+short(S.run.adds[l]),x,y+1,24,gold(c,y-12,y+12));
+    text(c,['◀ LEFT','▲ MIDDLE','RIGHT ▶'][l],x,y+34,16,'#fff');
   }
 }
-// green = open lane, red = where the defender went (shown after the run)
-function drawTruth(c,st,pickL,al=1){
-  for(let l=0;l<3;l++){const x=W/2+LD[l]*1.5,y=DY+16,open=!st.cov.includes(l),pk=l==pickL;
-    c.save();c.globalAlpha=.85*al;c.fillStyle=open?'rgba(53,193,90,.55)':'rgba(226,39,58,.55)';c.beginPath();c.ellipse(x,y,70,17,0,0,7);c.fill();
-    c.lineWidth=pk?4:2.5;c.strokeStyle=pk?'#fff':open?'#7dffa0':'#ff8a9a';c.stroke();
-    c.globalAlpha=al;text(c,open?short(st.vals[l]):'BLOCKED',x,y+36,open?(pk?26:21):17,open?(pk?'#ffd34d':'#bfffd0'):'#ff8a9a');c.restore()}
+function drawTruth(c,st,adds,pickL,al=1){
+  for(let l=0;l<3;l++){const x=W/2+LD[l]*1.5,y=DY+8,open=!st.cov.includes(l),pk=l==pickL;
+    c.save();c.globalAlpha=.88*al;c.fillStyle=open?'rgba(53,193,90,.6)':'rgba(226,39,58,.6)';c.beginPath();c.ellipse(x,y,78,19,0,0,7);c.fill();
+    c.lineWidth=pk?4.5:2.5;c.strokeStyle=pk?'#fff':open?'#7dffa0':'#ff8a9a';c.stroke();c.globalAlpha=al;
+    text(c,'+'+short(adds[l]),x,y+1,pk?26:21,open?(pk?'#ffd34d':'#d9ffe2'):'#ffc2cb');
+    if(!open){c.strokeStyle='#ff5a78';c.lineWidth=3;c.beginPath();c.moveTo(x-40,y+1);c.lineTo(x+40,y+1);c.stroke()}
+    text(c,open?(pk?'YOUR MOVE':'OPEN'):'BLOCKED',x,y+34,16,open?'#7dffa0':'#ff8a9a');c.restore()}
 }
 function drawLadder(c){
   const x0=W-196,w=180,rh=46,y1=H-150,run=S.run||reveal,got=S.run?S.run.got:reveal?reveal.got:[],cur=got.length,failK=reveal&&reveal.why=='fail'?reveal.from:0;
@@ -206,24 +221,26 @@ function drawLadder(c){
     c.font='600 14px Oswald';c.textAlign='left';c.textBaseline='middle';c.fillStyle=next?'#1a1300':'#cfe0ff';c.fillText(k==STEPS?SP[P()].finTag:'DEF '+k,x0+12,y+1);
     c.textAlign='right';
     if(done){c.font='italic 20px "Russo One"';c.fillStyle='#fff';c.fillText('+'+short(got[k-1]),x0+w-12,y+1)}
-    else{c.font='italic 18px "Russo One"';const aw=c.measureText(short(maxAt(k))).width;c.fillStyle=next?'#1a1300':k==STEPS?'#ffd34d':'#dfe8ff';c.fillText(short(maxAt(k)),x0+w-12,y+1);
-      c.font='600 11px Oswald';c.fillStyle=next?'#1a1300':'#8ea2d4';c.fillText('UP TO',x0+w-12-aw-8,y+2)}
+    else if(next){c.font='600 13px Oswald';c.fillStyle='#1a1300';c.fillText('PICK A LANE',x0+w-12,y+1)}
+    else if(lost&&k==failK){c.font='700 13px Oswald';c.fillStyle='#ffc2cb';c.fillText(SP[P()].stop,x0+w-12,y+1)}
+    else{c.font='italic 18px "Russo One"';c.fillStyle='rgba(255,255,255,.35)';c.fillText('?',x0+w-12,y+1)}
     c.restore()}
-  c.font='600 13px Oswald';c.textAlign='center';c.fillStyle='#cfe0ff';c.fillText('EVERY LANE HIDES ITS OWN PRIZE',x0+w/2,y1-(STEPS-1)*(rh+6)-rh/2-14);
+  c.font='600 13px Oswald';c.textAlign='center';c.fillStyle='#cfe0ff';c.fillText('BIGGER AMOUNT = RISKIER LANE',x0+w/2,y1-(STEPS-1)*(rh+6)-rh/2-14);
 }
 function drawReveal(c){
   if(!reveal||phase=='finish')return;const r=reveal,from=r.from,n=STEPS-from+1;
   const w=n<=0?360:Math.min(W-240,n*116+40),x0=(W-196-16)/2-w/2+8,y0=18,h=166;
   c.save();rr(c,x0,y0,w,h,16);c.fillStyle='rgba(3,11,36,.9)';c.fill();c.lineWidth=2.5;c.strokeStyle=r.why=='fail'?'#e2273a':'#f5b821';c.stroke();
-  const ttl=r.why=='done'?'PERFECT RUN!':'WHAT YOU MISSED';text(c,ttl,x0+w/2,y0+24,22,gold(c,y0+12,y0+36));
+  const ttl=r.why=='done'?'PERFECT RUN!':'WHAT YOU MISSED  ·  BEST POT '+short(r.bestPot);text(c,ttl,x0+w/2,y0+24,22,gold(c,y0+12,y0+36));
   if(n<=0){c.font='600 16px Oswald';c.fillStyle='#cfe0ff';c.textAlign='center';c.fillText('You beat all '+STEPS+' defenders.',x0+w/2,y0+70);c.restore();return}
-  for(let i=0;i<n;i++){const k=from+i,st=r.plan[k-1],cx0=x0+20+i*116,cy=y0+44,me=k==from&&r.why=='fail';
+  for(let i=0;i<n;i++){const k=from+i,row=r.rows[i],st=row.st,cx0=x0+20+i*116,cy=y0+44,me=k==from&&r.why=='fail';
     rr(c,cx0,cy,106,112,10);c.fillStyle=me?'rgba(120,20,30,.55)':'rgba(18,58,138,.55)';c.fill();c.strokeStyle='rgba(255,255,255,.2)';c.lineWidth=1.5;c.stroke();
     c.font='600 12px Oswald';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#cfe0ff';c.fillText(k==STEPS?SP[P()].finTag+' · DEF '+k:'DEFENDER '+k,cx0+53,cy+13);
     for(let l=0;l<3;l++){const open=!st.cov.includes(l),by=cy+26+l*27;rr(c,cx0+6,by,94,23,6);c.fillStyle=open?'#1f8a43':'#a3182b';c.fill();
-      if(me&&l==r.lane){c.lineWidth=2.5;c.strokeStyle='#fff';c.stroke()}
+      if(me&&l==r.lane||!me&&l==row.best){c.lineWidth=2.5;c.strokeStyle=me?'#fff':'#ffd34d';c.stroke()}
       c.fillStyle='#fff';c.font='700 12px Oswald';c.textAlign='left';c.fillText('LMR'[l],cx0+13,by+12);
-      c.textAlign='right';c.font=open?'italic 15px "Russo One"':'700 12px Oswald';c.fillStyle=open?'#ffd34d':'#ffc2cb';c.fillText(open?short(st.vals[l]):'BLOCKED',cx0+93,by+12)}}
+      c.textAlign='right';c.font='italic 14px "Russo One"';c.fillStyle=open?'#ffd34d':'#ffc2cb';c.fillText('+'+short(row.adds[l]),cx0+93,by+12);
+      if(!open){const tw=c.measureText('+'+short(row.adds[l])).width;c.strokeStyle='#ffc2cb';c.lineWidth=2;c.beginPath();c.moveTo(cx0+93-tw,by+12);c.lineTo(cx0+93,by+12);c.stroke()}}}
   c.restore();
 }
 function draw(dt){
@@ -275,14 +292,14 @@ function draw(dt){
   if(phase=='end'&&reveal&&reveal.why=='done'){afr=P()+(P()=='bb'?'_att4':'_att4');if(P()=='bb'){ax=W/2;ay=250;ah=AH*.45}}
   // ---------- draw back to front ----------
   if(showDef){spr(c,dfr,dx,dy,dh,{alpha:dal,rot:drot})}
-  if(phase=='end'&&reveal&&reveal.why=='fail')drawTruth(c,reveal.plan[reveal.from-1],reveal.lane);
-  else if(flash&&t>flash.t0&&t<flash.t0+1.3)drawTruth(c,flash.st,flash.lane,clamp(Math.min((t-flash.t0)*5,(flash.t0+1.3-t)*3),0,1));
+  if(phase=='end'&&reveal&&reveal.why=='fail')drawTruth(c,reveal.plan[reveal.from-1],reveal.adds,reveal.lane);
+  else if(flash&&t>flash.t0&&t<flash.t0+1.3)drawTruth(c,flash.st,flash.adds,flash.lane,clamp(Math.min((t-flash.t0)*5,(flash.t0+1.3-t)*3),0,1));
   drawLanes(c);
   spr(c,afr,ax,ay,ah,{rot:arot});
   // soccer shot: the ball flies into the goal
   if(a&&a.kind=='finish'&&P()=='sc'&&u>.3){const v=ease((u-.3)/.45),sp=SP.sc,vy=sp.vy*H+8;const bx=W/2+20+(0-20)*v,by=AY-30+(vy-(AY-30))*v-Math.sin(v*Math.PI)*120;ball(c,bx,by,22*(1-.75*v),t*14)}
   if(a&&a.kind=='finish'&&u>.6){const vy=SP[P()].vy*H,fl=clamp(1-(u-.6)/.4,0,1);c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(W/2,vy,0,W/2,vy,220);g.addColorStop(0,`rgba(255,226,122,${.8*fl})`);g.addColorStop(1,'rgba(255,226,122,0)');c.fillStyle=g;c.fillRect(0,0,W,H);c.restore()}
-  if(phase=='choose'){const txt=S.run.k?'POT '+short(pot())+'  ·  NEXT LANE UP TO '+short(maxAt(S.run.k+1)):'PICK YOUR MOVE';text(c,txt,W/2-98,DY-DH-30,24,'#fff')}
+  if(phase=='choose'){const txt=(S.run.k?'POT ':'STARTING POT ')+short(pot())+'  ·  PICK A LANE';text(c,txt,W/2,DY-DH-30,24,'#fff')}
   if(phase=='end'&&reveal&&reveal.why=='fail'){c.save();c.globalAlpha=.18;c.fillStyle='#e2273a';c.fillRect(0,0,W,H);c.restore()}
   drawReveal(c);
   if(phase=='idle'||phase=='end'&&!reveal){text(c,'PRESS PLAY',W/2-98,H*.5,36,gold(c,H*.5-18,H*.5+18))}
@@ -302,7 +319,7 @@ function frame(now){
 }
 
 /* ---------- events ---------- */
-function laneAt(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(y<200||x>W-200)return -1;return x<W/2-110?0:x>W/2+110?2:1}
+function laneAt(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(y<200||x>W-200)return -1;return x<W/2-90?0:x>W/2+90?2:1}
 $('go').onclick=go;
 cv.addEventListener('pointerdown',e=>{if(phase=='choose'){const l=laneAt(e);if(l>=0)pick(l)}else if(phase=='idle'||phase=='end')go()});
 $('lanes').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.l)};
