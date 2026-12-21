@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Breakaway · Back Office</title>
+<meta name="claude:search" content="Back office for the ASF Breakaway mini game (basketball / soccer one-on-one, pick a lane past each defender, cash out any time): edit the target RTP, the max multiplier cap and how often each difficulty's defender covers two of the three lanes, see the multiplier ladders and full-run odds, run an RTP simulator for every cash-out point and a realistic player mix, and apply a test config to the game in this browser.">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Russo+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/backoffice.css">
+<style>
+.dl{width:100%;font-size:13px}
+.dl th,.dl td{padding:4px 3px;border-top:1px solid var(--line);text-align:center}
+.dl td:first-child,.dl th:first-child{text-align:left;white-space:nowrap}
+.dl td.m{font:500 14px Oswald;color:var(--ink)}
+.dl td.p{color:var(--mute);font-size:11px}
+.tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.tabs button{min-height:32px;padding:4px 12px;font-size:13px}
+.tabs button[aria-pressed=true]{border-color:currentColor;background:#1b2a5a}
+.drow{display:grid;grid-template-columns:90px 1fr 1fr;gap:8px;align-items:end;margin-bottom:6px}
+.drow b{font:15px 'Russo One';font-style:italic}
+</style>
+</head>
+<body>
+<header>
+  <img src="../../shared/img/logo.png" alt="ASF">
+  <h1>BACK OFFICE · <span>BREAKAWAY</span></h1>
+  <nav><a class="btn" href="../../index.html">‹ Portal</a><a class="btn" href="index.html">Open game ›</a></nav>
+</header>
+<main>
+  <div class="banner" id="live"><b>Test config is live in the game on this browser.</b><span>Players on other devices still get the defaults.</span><button id="clearLive" style="margin-left:auto">Remove test config</button></div>
+  <div class="col">
+    <section class="card">
+      <h2>Economy</h2>
+      <p class="h">Free play, no bet. The prize after beating k defenders is base × RTP ÷ s<sup>k</sup>, where s is the chance to beat one defender, so a run is worth base × RTP on average wherever the player stops. Six defenders; the sixth is the dunk / goal. The defenders' covered lanes are drawn when the run starts, and shown to the player after the run.</p>
+      <div class="g3">
+        <label>Target RTP (%)<input id="RTP" inputmode="decimal"></label>
+        <label>Max multiplier cap<input id="CAP" inputmode="decimal"></label>
+        <label>Defenders<input id="STEPS" disabled></label>
+        <label>Prize base ($)<input id="BASE" inputmode="decimal"></label>
+        <label>Free runs per day<input id="RUNS" inputmode="numeric"></label>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Difficulty levels</h2>
+      <p class="h">Each defender covers one of the three lanes (beat him 2 in 3) or two lanes (beat him 1 in 3). Set how often he covers two lanes. More = bigger multipliers, fewer finishes.</p>
+      <div id="diffs"></div>
+    </section>
+    <section class="card">
+      <h2>Multiplier ladder</h2>
+      <div class="tabs" id="ltabs"></div>
+      <div id="ladder"></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card">
+      <h2>RTP simulator</h2>
+      <p class="h">Plays runs with the game's own rules: every cash-out point on every difficulty (picking a random lane each time), plus a player mix where each run stops after a random number of defenders (1 to 6).</p>
+      <div class="run">
+        <label>Runs per test<select id="runs"><option>20000</option><option selected>100000</option><option>300000</option></select></label>
+        <button class="primary" id="run">RUN SIMULATION</button>
+        <button id="apply">Apply to game (this browser)</button>
+        <button id="reset">Reset to defaults</button>
+        <button id="copy">Copy config</button>
+      </div>
+      <div id="prog"><i></i></div>
+      <div id="status">Not run yet.</div>
+      <textarea id="json" readonly aria-label="Config JSON"></textarea>
+    </section>
+    <section class="card">
+      <h2>Results</h2>
+      <div id="kpis" class="kpis"><div class="empty">Run the simulation to see RTP.</div></div>
+    </section>
+    <section class="card">
+      <h2>Payout by stop point</h2>
+      <p class="h">Simulated payout ratio (prize ÷ base) when players always take the prize after that defender. Lines should sit on the target.</p>
+      <svg id="rtpC" class="chart" viewBox="0 0 760 250" role="img" aria-label="Simulated RTP by cash-out step for each difficulty"></svg>
+      <div class="legend" id="leg1"></div>
+    </section>
+    <section class="card">
+      <h2>Multiplier growth</h2>
+      <p class="h">Log scale. The top of each line is the full-run (dunk / goal) prize.</p>
+      <svg id="multC" class="chart" viewBox="0 0 760 250" role="img" aria-label="Multiplier by step for each difficulty, log scale"></svg>
+      <div class="legend" id="leg2"></div>
+    </section>
+    <section class="card">
+      <h2>Player mix by difficulty</h2>
+      <div id="mixT"><div class="empty">—</div></div>
+    </section>
+  </div>
+</main>
+<script src="math.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),pc=x=>(100*x).toFixed(1)+'%',pc2=x=>(100*x)<1?(100*x).toFixed(2)+'%':(100*x).toFixed(1)+'%';
+const CUR=BRM.load();let view=0;
+
+/* ---------- form ---------- */
+function fill(cfg){
+  $('RTP').value=+(cfg.RTP*100).toFixed(2);$('BASE').value=(cfg.BASE/100).toFixed(2);$('RUNS').value=cfg.RUNS;$('CAP').value=cfg.CAP;$('STEPS').value=cfg.STEPS;
+  $('diffs').innerHTML='<div class="drow" style="color:var(--mute);font-size:12px"><span>Level</span><span>Covers 2 lanes (%)</span><span>Beat one · finish chance</span></div>'+
+    cfg.DIFF.map((d,i)=>`<div class="drow"><b style="color:${d.col}">${d.name}</b><label><input data-d="${i}" value="${+(d.p2*100).toFixed(2)}" inputmode="decimal" aria-label="${d.name} two-lane cover percent"></label><span id="td${i}" style="padding-bottom:7px"></span></div>`).join('');
+}
+function read(){
+  let ok=true;const num=(el,min,max)=>{const v=parseFloat(el.value);const g=isFinite(v)&&v>=min&&v<=max;el.classList.toggle('bad',!g);if(!g)ok=false;return v};
+  const cfg=JSON.parse(JSON.stringify(BRM.DEFAULTS));
+  cfg.RTP=num($('RTP'),1,100)/100;cfg.BASE=Math.round(num($('BASE'),.01,1000)*100);cfg.RUNS=Math.round(num($('RUNS'),1,1000));cfg.CAP=num($('CAP'),1,1e7);
+  document.querySelectorAll('[data-d]').forEach(el=>cfg.DIFF[+el.dataset.d].p2=num(el,0,100)/100);
+  return ok?cfg:null;
+}
+function ladder(){
+  const cfg=read();if(!cfg)return;
+  cfg.DIFF.forEach((d,i)=>$('td'+i).textContent=pc(BRM.s(cfg,i))+' · '+pc2(BRM.reach(cfg,i,cfg.STEPS))+' · $'+(BRM.prize(cfg,i,cfg.STEPS)/100).toFixed(2));
+  $('ltabs').innerHTML=cfg.DIFF.map((d,i)=>`<button data-v="${i}" aria-pressed="${i==view}" style="color:${d.col}">${d.name}</button>`).join('');
+  const yl=k=>k>=cfg.STEPS?'Dunk / goal':'Defender '+k;
+  $('ladder').innerHTML=`<table class="dl"><thead><tr><th>Step</th><th>Multiplier</th><th>Chance to reach</th><th>RTP if cashed here</th><th>Prize</th></tr></thead><tbody>`+
+    Array.from({length:cfg.STEPS},(_,j)=>{const k=j+1,m=BRM.mult(cfg,view,k);return `<tr><td>${k} · ${yl(k)}</td><td class="m">×${m}</td><td>${pc2(BRM.reach(cfg,view,k))}</td><td>${pc(BRM.theory(cfg,view,k))}</td><td>$${(BRM.prize(cfg,view,k)/100).toFixed(2)}</td></tr>`}).join('')+'</tbody></table>';
+}
+$('ltabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=+b.dataset.v;ladder()};
+document.addEventListener('input',ladder);
+
+/* ---------- simulation ---------- */
+function chunk(jobs,onProg){return new Promise(res=>{let i=0;const out=[];const tick=()=>{const t0=performance.now();while(i<jobs.length&&performance.now()-t0<30){out.push(jobs[i]());i++}onProg(i/jobs.length);if(i<jobs.length)setTimeout(tick,0);else res(out)};tick()})}
+let running=false;
+async function run(){
+  const cfg=read();if(!cfg){$('status').textContent='Fix the fields marked in red first.';return}
+  if(running)return;running=true;$('run').disabled=true;const n=+$('runs').value,t0=performance.now(),prog=$('prog').firstChild;
+  $('status').textContent='Simulating…';
+  const jobs=[];cfg.DIFF.forEach((d,i)=>{for(let k=1;k<=cfg.STEPS;k++)jobs.push(()=>({i,k,r:BRM.simulate(cfg,i,k,n)}));jobs.push(()=>({i,k:'mix',r:BRM.simulate(cfg,i,()=>1+((Math.random()*cfg.STEPS)|0),n)}))});
+  const out=await chunk(jobs,p=>prog.style.width=(p*100)+'%');
+  render(cfg,out,n);
+  $('status').textContent=`Done: ${(jobs.length*n).toLocaleString()} runs in ${((performance.now()-t0)/1000).toFixed(1)} s.`;
+  running=false;$('run').disabled=false;
+}
+function render(cfg,out,n){
+  const by=(i,k)=>out.find(o=>o.i==i&&o.k===k).r,mix=cfg.DIFF.map((d,i)=>by(i,'mix'));
+  const all=mix.reduce((a,r)=>a+r.rtp,0)/mix.length,steps=[];cfg.DIFF.forEach((d,i)=>{for(let k=1;k<=cfg.STEPS;k++)steps.push(BRM.theory(cfg,i,k))});
+  const lo=Math.min(...steps),hi=Math.max(...steps),cls=Math.abs(all-cfg.RTP)<.015?'good':Math.abs(all-cfg.RTP)<.04?'warn':'bad';
+  const k=(lab,val,sub,c='',tgt='')=>`<div class="kpi ${c}"><small>${lab}</small><b>${val}</b>${sub?`<em>${sub}</em>`:''}${tgt?`<em class="t">${tgt}</em>`:''}</div>`;
+  const maxM=Math.max(...cfg.DIFF.map((d,i)=>BRM.mult(cfg,i,cfg.STEPS)));
+  $('kpis').innerHTML=[
+    k('Payout ratio · player mix',pc(all),'of the prize base, random stop',cls,'Target '+pc(cfg.RTP)),
+    k('Avg prize per run','$'+(all*cfg.BASE/100).toFixed(2),'player mix, base $'+(cfg.BASE/100).toFixed(2)),
+    k('Cost per player per day','$'+(all*cfg.BASE/100*cfg.RUNS).toFixed(2),cfg.RUNS+' free runs, if all are played'),
+    k('Exact RTP range',pc(lo)+' – '+pc(hi),'every cash-out point, after rounding'),
+    k('Biggest prize','$'+(maxM*cfg.BASE/100).toLocaleString(undefined,{maximumFractionDigits:2}),'full run on the hardest level'),
+    ...cfg.DIFF.map((d,i)=>k(d.name+' full runs',pc2(BRM.reach(cfg,i,cfg.STEPS)),'prize $'+(BRM.prize(cfg,i,cfg.STEPS)/100).toFixed(2))),
+  ].join('');
+  lineChart('rtpC','leg1',cfg,i=>Array.from({length:cfg.STEPS},(_,j)=>by(i,j+1).rtp),false);
+  lineChart('multC','leg2',cfg,i=>BRM.ladder(cfg,i),true);
+  $('mixT').innerHTML=`<table class="pct"><thead><tr><th></th><th>RTP</th><th>Runs that win</th><th>Spread (SD)</th><th>Best prize</th></tr></thead><tbody>`+
+    mix.map((r,i)=>`<tr><td style="color:${cfg.DIFF[i].col}">${cfg.DIFF[i].name}</td><td>${pc(r.rtp)}</td><td>${pc(r.hit)}</td><td>${r.sd.toFixed(2)}×</td><td>$${(r.best*cfg.BASE/100).toFixed(2)}</td></tr>`).join('')+'</tbody></table>';
+}
+function lineChart(id,leg,cfg,series,log){
+  const Wd=760,Hd=250,l=48,r=12,t=12,b=212,S=cfg.STEPS,data=cfg.DIFF.map((d,i)=>series(i));
+  const vals=data.flat().filter(v=>v>0),mn=log?1:Math.min(.8,...vals),mx=log?Math.max(...vals)*1.2:Math.max(1.05,...vals);
+  const f=v=>log?Math.log10(v):v,x=k=>l+(Wd-l-r)*(k-1)/(S-1),y=v=>b-(b-t)*(f(v)-f(mn))/(f(mx)-f(mn));
+  let s='';const ticks=log?[1,2,5,10,20,50,100,200,500,1000,10000].filter(v=>v<=mx):[.8,.85,.9,.95,1,1.05].filter(v=>v>=mn&&v<=mx);
+  for(const v of ticks)s+=`<line x1="${l}" x2="${Wd-r}" y1="${y(v)}" y2="${y(v)}" stroke="#1f3778"/><text x="${l-6}" y="${y(v)+4}" fill="#9db0dc" font-size="11" text-anchor="end">${log?'×'+v:(100*v).toFixed(0)+'%'}</text>`;
+  if(!log)s+=`<line x1="${l}" x2="${Wd-r}" y1="${y(cfg.RTP)}" y2="${y(cfg.RTP)}" stroke="#ffd34d" stroke-dasharray="6 5"/><text x="${Wd-r}" y="${y(cfg.RTP)-6}" fill="#ffd34d" font-size="11" text-anchor="end">target</text>`;
+  for(let k=1;k<=S;k++)s+=`<text x="${x(k)}" y="${b+18}" fill="#9db0dc" font-size="11" text-anchor="middle">${k>=S?'TD':(k<=5?k*10:100-k*10)}</text>`;
+  data.forEach((v,i)=>{const c=cfg.DIFF[i].col;s+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${v.map((q,j)=>x(j+1)+','+y(Math.max(mn,Math.min(mx,q)))).join(' ')}"/>`;
+    v.forEach((q,j)=>s+=`<circle cx="${x(j+1)}" cy="${y(Math.max(mn,Math.min(mx,q)))}" r="3.5" fill="${c}"><title>${cfg.DIFF[i].name} step ${j+1}: ${log?'×'+q:pc(q)}</title></circle>`)});
+  $(id).innerHTML=s;$(leg).innerHTML=cfg.DIFF.map(d=>`<span><i style="background:${d.col}"></i>${d.name}</span>`).join('');
+}
+
+/* ---------- actions ---------- */
+function liveBanner(){$('live').classList.toggle('on',!!localStorage.getItem(BRM.KEY))}
+$('run').onclick=run;
+$('apply').onclick=()=>{const c=read();if(!c)return;localStorage.setItem(BRM.KEY,JSON.stringify({RTP:c.RTP,CAP:c.CAP,STEPS:c.STEPS,BASE:c.BASE,RUNS:c.RUNS,DIFF:c.DIFF}));liveBanner();$('status').textContent='Saved. Open the game in this browser to play with this config.'};
+$('reset').onclick=()=>{fill(BRM.DEFAULTS);ladder();$('status').textContent='Form reset to the shipped defaults (not yet applied to the game).'};
+$('clearLive').onclick=()=>{localStorage.removeItem(BRM.KEY);liveBanner();$('status').textContent='Test config removed. The game uses the shipped defaults again.'};
+$('copy').onclick=async()=>{const c=read();if(!c)return;const txt=JSON.stringify({RTP:c.RTP,CAP:c.CAP,BASE:c.BASE,RUNS:c.RUNS,DIFF:c.DIFF},null,1),ta=$('json');ta.value=txt;ta.style.display='block';try{await navigator.clipboard.writeText(txt);$('status').textContent='Config copied to the clipboard.'}catch(e){ta.select();$('status').textContent='Select and copy the config below.'}};
+fill(CUR);ladder();liveBanner();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ASF Breakaway</title>
+<meta name="claude:search" content="ASF Breakaway, an American Sports Fans free-play one-on-one game for basketball or soccer: your navy number 23 (or number 10) drives at a line of red defenders. At each defender pick LEFT, MIDDLE or RIGHT; beat him with a crossover or a cut and your Bonus Cash prize grows, guess wrong and he steals the ball. Take the prize at any point, or beat all six for the slam dunk or the goal. After every run you see which lanes were open.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Russo+One&display=swap" rel="stylesheet">
+<style>
+:root{--n1:#123a8a;--n2:#071a4a;--n3:#030b24;--gold:#f5b821;--gold2:#ffd34d;--blue:#2f7bff;--green:#35c15a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 120% at 50% 0%,var(--n1),var(--n2) 55%,var(--n3));color:#fff;font:16px/1.2 Oswald,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+#led,#fx{position:fixed;inset:0;pointer-events:none}
+#led{z-index:0}#fx{z-index:6}
+#app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--gap,14px);padding:calc(env(safe-area-inset-top) + var(--top,34px)) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 6px) env(safe-area-inset-left)}
+#board{position:relative}
+#cv{display:block;border-radius:6px}
+#bar{display:flex;align-items:center;gap:clamp(6px,1.1vw,12px);height:var(--bar,58px);padding:0 calc(var(--bar,58px)*.62);position:relative;flex:none}
+.rnd{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 35%,#2a5fd0,#0a2462);border:2px solid var(--gold)}
+.rnd svg{width:22px;height:22px}
+.wal{display:flex;align-items:center;gap:6px;background:#06143acc;border:2px solid #2a4a92;border-radius:12px;padding:2px 10px 2px 6px;line-height:1.05}
+.wal small,.lab{display:block;font:600 10px Oswald;letter-spacing:.05em;color:#b8c8ee;white-space:nowrap}
+.wal.bonus{border-color:var(--green)}.wal.bonus b{color:#7dffa0}
+.a2b-hit{animation:a2bHit .5s cubic-bezier(.2,1.6,.4,1)}@keyframes a2bHit{0%{transform:scale(1)}35%{transform:scale(1.14);box-shadow:0 0 0 3px #ffd34d,0 0 28px #ffd34d}100%{transform:scale(1)}}
+.wal b{display:block;font:clamp(14px,2vw,19px) 'Russo One';font-style:italic;padding-right:.15em;white-space:nowrap}
+.coin{width:22px;height:22px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c4,#ffd34d 38%,#c98a0b);box-shadow:inset 0 0 0 2px #e0a118;display:grid;place-items:center;color:#7a4b00;font:700 13px Oswald}
+.bet{display:flex;align-items:center;gap:6px;background:#06143acc;border:2px solid #2a4a92;border-radius:12px;padding:2px 6px;line-height:1}
+.bet b{font:clamp(15px,2vw,19px) 'Russo One';font-style:italic;min-width:3.2em;text-align:center;padding-right:.15em}
+.pm{width:30px;height:30px;border-radius:50%;border:2px solid #4f7fe0;font:700 18px Oswald;display:grid;place-items:center;flex:none}
+.pm:disabled,#diff:disabled{opacity:.4;cursor:default}
+#diff{height:36px;padding:0 12px;border-radius:12px;border:2px solid currentColor;background:#06143acc;font:15px 'Russo One';font-style:italic;white-space:nowrap}
+#cash{margin-left:auto;height:calc(var(--bar,58px) - 14px);min-width:clamp(110px,16vw,170px);padding:0 .8em;border-radius:10px;background:linear-gradient(180deg,#7dffa0,#35c15a 50%,#1e8a3c);color:#03200c;font:clamp(14px,2vw,19px)/1 'Russo One';font-style:italic;box-shadow:inset 0 -4px 0 #136b2c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#cash small{font:700 10px Oswald;letter-spacing:.06em;font-style:normal}
+#cash:disabled{filter:grayscale(1) brightness(.55)}
+#go{height:calc(var(--bar,58px) - 12px);min-width:clamp(110px,17vw,200px);padding:0 1.1em 0 1em;background:linear-gradient(180deg,#ffe98a,#f5b821 50%,#d68f0a);color:#1a1300;font:clamp(18px,2.8vw,28px) 'Russo One';font-style:italic;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);box-shadow:inset 0 -4px 0 #a86a00;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+#go:active,#cash:active{transform:translateY(1px)}
+#go:disabled{filter:grayscale(.6) brightness(.7)}
+#bar.s1 .lab,#bar.s1 .wal small:not(.keep),#bar.s1 #dwrap{display:none}
+
+#banner{position:absolute;left:0;right:0;top:30%;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;opacity:0}
+#banner.on{animation:pop 2s ease-out forwards}
+@keyframes pop{0%{opacity:0;transform:scale(.5)}10%{opacity:1;transform:scale(1.12)}20%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-24px)}}
+#bTxt{font:clamp(28px,5.4vw,56px)/1 'Russo One';font-style:italic;padding:0 .2em;background:linear-gradient(180deg,#fff6c4,#ffd34d 45%,#e09a10);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #6a3d00) drop-shadow(0 0 14px #000a);text-align:center}
+#bTxt.red{background:linear-gradient(180deg,#fff,#ff8a9a 45%,#e2273a);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 3px 0 #5a0010) drop-shadow(0 0 14px #000a)}
+#bAmt{font:clamp(18px,3vw,32px) 'Russo One';background:#0a0f1ee6;border:3px solid var(--gold);border-radius:14px;padding:5px 20px;box-shadow:0 0 22px #f5b82177;color:var(--gold2)}
+#bAmt.lose{border-color:#e2273a;box-shadow:none;color:#ffc2cb}
+#bAmt:empty{display:none}
+.over{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:20px 20px calc(env(safe-area-inset-bottom) + 24px);text-align:center}
+#start{background:linear-gradient(180deg,#030b2400 40%,#030b24cc 72%,#030b24),url(../../shared/img/card_break.jpg) 50% 30%/cover no-repeat,var(--n3)}
+.ttl{font:clamp(34px,7vw,60px)/1 'Russo One';font-style:italic;padding:0 .2em;background:linear-gradient(180deg,#fff,#ffd34d 55%,#f5b821);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #5a3500)}
+.sub{font:600 16px Oswald;color:#cfe0ff;max-width:460px}
+.big{min-width:220px;min-height:56px;border-radius:28px;background:linear-gradient(180deg,#ffe27a,#f5b821 55%,#d68f0a);color:#1a1300;font:24px 'Russo One';font-style:italic;box-shadow:0 5px 0 #8a5a00,0 0 30px #f5b82177;padding:0 1em}
+.lobby{display:block;text-align:center;color:#cfe0ff;font:600 15px Oswald;letter-spacing:.04em;text-decoration:underline;min-height:40px;line-height:40px}
+#out{display:none;justify-content:center;background:#030b24d9}
+#menu{display:none;justify-content:center;background:#030b24cc}
+#menu.on{display:flex}
+.sheet{width:min(92vw,460px);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#123a8a,#071a4a);border:3px solid #c7d3ee;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;text-align:left}
+.sheet h2{margin:0;font:24px 'Russo One';font-style:italic;color:var(--gold2);padding-right:.2em}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row>span{font:600 14px Oswald;color:#cfe0ff;letter-spacing:.03em}
+#diffs,#sports{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#sports{grid-template-columns:1fr 1fr}
+#diffs button,#sports button{border:2px solid #2a4a92;border-radius:10px;background:#06143acc;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px}
+#diffs button b{font:14px 'Russo One';font-style:italic}
+#diffs button small{font:600 11px Oswald;color:#cfe0ff}
+#diffs button[aria-pressed=true],#sports button[aria-pressed=true]{background:#1b2a5a;border-color:currentColor}
+#snd{min-height:40px;padding:0 14px;border-radius:12px;border:2px solid #2a4a92;background:#06143acc;display:flex;align-items:center;gap:8px;font:600 14px Oswald}
+#snd svg{width:20px;height:20px}
+.sheet .big{min-width:0;width:100%;min-height:48px;font-size:20px}
+.note{font-size:11px;color:#8ea2d4;text-align:center}
+#tcfg{position:fixed;left:8px;top:6px;z-index:7;background:#e2273a;color:#fff;font:600 11px Oswald;letter-spacing:.05em;padding:2px 8px;border-radius:6px;display:none}
+@media (prefers-reduced-motion:reduce){#banner.on{animation-duration:.01s;opacity:1}}
+#lanes{display:none;gap:6px;margin-left:6px}#lanes.on{display:flex}
+#lanes button{height:calc(var(--bar,58px) - 12px);min-width:clamp(58px,8.5vw,96px);padding:0 .5em;border-radius:10px;background:linear-gradient(180deg,#ffe98a,#f5b821 50%,#d68f0a);color:#1a1300;font:clamp(13px,1.7vw,18px) 'Russo One';font-style:italic;box-shadow:0 4px 0 #8a5a00;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#lanes button b{font-size:1.25em;font-style:normal}
+#lanes button:disabled{filter:grayscale(.7) brightness(.6)}
+#go.off{display:none}
+.pick{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.pick .big{min-width:200px}
+#sport{height:36px;padding:0 12px;border-radius:12px;border:2px solid #ffd34d;background:#06143acc;font:15px 'Russo One';font-style:italic;color:#ffd34d;white-space:nowrap}
+#sport:disabled{opacity:.4}
+#bar.s2 #swrap .lab{display:none}
+</style>
+</head>
+<body>
+<canvas id="led"></canvas>
+<div id="app">
+  <div id="board">
+    <canvas id="cv" aria-label="One-on-one court. Pick LEFT, MIDDLE or RIGHT to get past each defender."></canvas>
+    <div id="banner" role="status" aria-live="polite"><div id="bTxt"></div><div id="bAmt"></div></div>
+  </div>
+  <div id="bar">
+    <a class="rnd" id="home" href="../../index.html" aria-label="Back to lobby"><svg viewBox="0 0 24 24" fill="#ffd34d" aria-hidden="true"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg></a>
+    <button class="rnd" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="#ffd34d" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+    <div class="wal bonus"><span class="coin" aria-hidden="true">$</span><div><small>BONUS CASH WON</small><b id="bal">$0.00</b></div></div>
+    <div class="wal"><div><small class="keep">RUNS LEFT</small><b id="runs">10</b></div></div>
+    <div id="dwrap"><span class="lab">DIFFICULTY</span><button id="diff" aria-label="Difficulty"></button></div>
+    <div id="swrap"><span class="lab">SPORT</span><button id="sport" aria-label="Sport"></button></div>
+    <button id="cash" disabled><small>TAKE PRIZE</small><span id="cashv">$0.00</span></button>
+    <button id="go">PLAY ›</button>
+    <div id="lanes" role="group" aria-label="Choose your move">
+      <button data-l="0" aria-label="Go left"><b>◀</b>LEFT</button>
+      <button data-l="1" aria-label="Go through the middle"><b>▲</b>MIDDLE</button>
+      <button data-l="2" aria-label="Go right"><b>▶</b>RIGHT</button>
+    </div>
+  </div>
+</div>
+<canvas id="fx"></canvas>
+<div id="tcfg">TEST CONFIG FROM BACK OFFICE</div>
+<div class="over" id="start">
+  <div class="ttl">BREAKAWAY</div>
+  <div class="sub">Drive past six defenders one by one. Pick LEFT, MIDDLE or RIGHT: beat him and your Bonus Cash grows, guess wrong and he takes the ball. Take your prize any time, or go all the way.</div>
+  <div class="pick"><button class="big" id="playB">🏀 BASKETBALL ›</button><button class="big" id="playS">⚽ SOCCER ›</button></div>
+  <a class="lobby" href="../../index.html">‹ Back to lobby</a>
+</div>
+<div class="over" id="out">
+  <div class="ttl" style="font-size:40px">NO RUNS LEFT</div>
+  <div class="sub">You get <span id="perDay">10</span> free runs every day. Come back tomorrow for more.</div>
+  <button class="big" id="refill">RESET RUNS (DEMO) ›</button>
+  <a class="lobby" href="../../index.html">‹ Back to lobby</a>
+</div>
+<div class="over" id="menu" role="dialog" aria-label="Settings">
+  <div class="sheet">
+    <h2>SETTINGS</h2>
+    <div><div class="row" style="margin-bottom:6px"><span>SPORT</span></div><div id="sports"></div></div>
+    <div><div class="row" style="margin-bottom:6px"><span>DIFFICULTY</span><span id="dnote" style="font-size:12px"></span></div><div id="diffs"></div></div>
+    <div class="row"><span>SOUND</span><button id="snd" aria-pressed="false"></button></div>
+    <button class="big" id="closeM">BACK TO GAME ›</button>
+    <a class="lobby" href="../../index.html">‹ Back to lobby</a>
+    <div class="note">Free play · <span id="perDay2">10</span> runs a day · demo prizes</div>
+  </div>
+</div>
+<script src="../../shared/asf-frame.js"></script>
+<script src="../../shared/coins.js"></script>
+<script src="math.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
