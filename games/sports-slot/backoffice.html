@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>All-Stars Slot · Back Office</title>
+<meta name="claude:search" content="Back office for the ASF All-Stars free-play slot (5 reels, 4 rows, 1024 ways, Scatter free spins with a growing multiplier): edit the prize base, daily spins, paytable, reel strip weights and free spin rules, calibrate the pay scale to a target RTP, run a Monte Carlo simulator for RTP, hit rate, free spin frequency and big win rates, and apply a test config to the game in this browser.">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Russo+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/backoffice.css">
+<style>
+.dl{width:100%;font-size:13px;border-collapse:collapse}
+.dl th,.dl td{padding:3px;border-top:1px solid var(--line);text-align:center}
+.dl td:first-child,.dl th:first-child{text-align:left;white-space:nowrap}
+.dl input{width:100%;min-width:0;padding:4px 5px;font-size:13px}
+.sym{display:inline-block;width:28px;height:28px;vertical-align:middle;margin-right:6px;background:url(../../shared/img/sym.webp) 0 0/168px 84px no-repeat}
+</style>
+</head>
+<body>
+<header>
+  <img src="../../shared/img/logo.png" alt="ASF">
+  <h1>BACK OFFICE · <span>ALL-STARS SLOT</span></h1>
+  <nav><a class="btn" href="../../index.html">‹ Portal</a><a class="btn" href="index.html">Open game ›</a></nav>
+</header>
+<main>
+  <div class="banner" id="live"><b>Test config is live in the game on this browser.</b><span>Players on other devices still get the defaults.</span><button id="clearLive" style="margin-left:auto">Remove test config</button></div>
+  <div class="col">
+    <section class="card">
+      <h2>Economy</h2>
+      <p class="h">Free play, no bet. Every prize is base × the paytable value × pay scale. RTP here means the average prize per spin ÷ base. Use <b>Calibrate</b> to set the pay scale for a target RTP.</p>
+      <div class="g3">
+        <label>Prize base ($)<input id="BASE" inputmode="decimal"></label>
+        <label>Free spins per day<input id="SPINS" inputmode="numeric"></label>
+        <label>Pay scale<input id="SCALE" inputmode="decimal"></label>
+        <label>Free spins for 3 scatters<input id="FS3" inputmode="numeric"></label>
+        <label>… for 4 trophies<input id="FS4" inputmode="numeric"></label>
+        <label>… for 5 trophies<input id="FS5" inputmode="numeric"></label>
+        <label>Multiplier step per win<input id="MSTEP" inputmode="decimal"></label>
+        <label>Retrigger free spins<input id="RETRIG" inputmode="numeric"></label>
+        <label>Max free spins<input id="MAXFS" inputmode="numeric"></label>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Paytable and reel weights</h2>
+      <p class="h">Pays are × base per way for 3, 4 and 5 of a kind (the Scatter pays anywhere, once). Weight = copies on each reel strip; the wild sits on reels 2–4 only.</p>
+      <div id="pt"></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card">
+      <h2>RTP simulator</h2>
+      <p class="h">Plays full spins with the game's own reels, including every free spin session they trigger.</p>
+      <div class="run">
+        <label>Spins per test<select id="runs"><option>100000</option><option selected>300000</option><option>1000000</option></select></label>
+        <label>Target RTP (%)<input id="TARGET" inputmode="decimal" value="95.5" style="width:90px"></label>
+        <button class="primary" id="run">RUN SIMULATION</button>
+        <button id="cal">Calibrate pay scale</button>
+        <button id="apply">Apply to game (this browser)</button>
+        <button id="reset">Reset to defaults</button>
+        <button id="copy">Copy config</button>
+      </div>
+      <div id="prog"><i></i></div>
+      <div id="status">Not run yet.</div>
+      <textarea id="json" readonly aria-label="Config JSON"></textarea>
+    </section>
+    <section class="card">
+      <h2>Results</h2>
+      <div id="kpis" class="kpis"><div class="empty">Run the simulation to see RTP.</div></div>
+    </section>
+    <section class="card">
+      <h2>Win size per spin</h2>
+      <p class="h">Share of spins by total prize (base game + the free spins it triggers), in × base.</p>
+      <svg id="histC" class="chart" viewBox="0 0 760 250" role="img" aria-label="Distribution of win sizes per spin"></svg>
+    </section>
+  </div>
+</main>
+<script src="../../shared/bo.js"></script>
+<script src="math.js"></script>
+<script>
+{
+const {$,pc,pc2,usd,oneIn,kpi}=BO;
+const ORDER=[12,5,0,1,2,3,4,6,7,8,9,10,11],CUR=SLM.load();
+const BINS=[[0,1e-9,'0'],[1e-9,1,'<1'],[1,3,'1–3'],[3,10,'3–10'],[10,25,'10–25'],[25,50,'25–50'],[50,1e9,'50+']];
+function buildPT(){$('pt').innerHTML=`<table class="dl"><thead><tr><th>Symbol</th><th>3×</th><th>4×</th><th>5×</th><th>Weight</th></tr></thead><tbody>`+
+  ORDER.map(i=>`<tr><td><span class="sym" style="background-position:${-(i%6)*28}px ${-Math.floor(i/6)*28}px"></span>${SLM.NAMES[i]}</td>${i==SLM.WILD?'<td colspan="3" style="color:var(--mute)">substitutes</td>':[0,1,2].map(k=>`<td><input id="p${i}_${k}" inputmode="decimal" aria-label="${SLM.NAMES[i]} pays ${k+3}"></td>`).join('')}<td><input id="w${i}" inputmode="numeric" aria-label="${SLM.NAMES[i]} weight"></td></tr>`).join('')+'</tbody></table>'}
+function fill(c){$('BASE').value=(c.BASE/100).toFixed(2);$('SPINS').value=c.SPINS;$('SCALE').value=c.SCALE;[0,1,2].forEach(k=>$('FS'+(k+3)).value=c.FS[k]);$('MSTEP').value=c.MSTEP;$('RETRIG').value=c.RETRIG;$('MAXFS').value=c.MAXFS;
+  ORDER.forEach(i=>{if(i!=SLM.WILD)[0,1,2].forEach(k=>$(`p${i}_${k}`).value=c.PAY[i][k]);$('w'+i).value=c.WGT[i]})}
+function read(){const r=BO.reader(),c=JSON.parse(JSON.stringify(SLM.DEFAULTS));
+  c.BASE=Math.round(r.num($('BASE'),.01,1000)*100);c.SPINS=Math.round(r.num($('SPINS'),1,1000));c.SCALE=r.num($('SCALE'),.01,100);c.FS=[3,4,5].map(n=>Math.round(r.num($('FS'+n),0,100)));
+  c.MSTEP=r.num($('MSTEP'),0,10);c.RETRIG=Math.round(r.num($('RETRIG'),0,100));c.MAXFS=Math.round(r.num($('MAXFS'),1,500));
+  ORDER.forEach(i=>{if(i!=SLM.WILD)c.PAY[i]=[0,1,2].map(k=>r.num($(`p${i}_${k}`),0,10000));c.WGT[i]=Math.round(r.num($('w'+i),0,50))});
+  return r.ok?c:null}
+const pack=c=>({BASE:c.BASE,SPINS:c.SPINS,SCALE:c.SCALE,PAY:c.PAY,WGT:c.WGT,FS:c.FS,MSTEP:c.MSTEP,RETRIG:c.RETRIG,MAXFS:c.MAXFS});
+let running=false;
+async function sim(c,n){
+  const st=SLM.strips(c),h=BINS.map(()=>0);let tot=0,base=0,fs=0,trig=0,hit=0,best=0,big=0,mega=0,epic=0,played=0;const prog=$('prog').firstChild;
+  await BO.chunk(n,()=>{const p=SLM.play(c,st);tot+=p.total;base+=p.base;fs+=p.fs;if(p.trig){trig++;played+=p.played}if(p.total>0)hit++;if(p.total>best)best=p.total;if(p.total>=10)big++;if(p.total>=25)mega++;if(p.total>=50)epic++;h[BINS.findIndex(b=>p.total>=b[0]&&p.total<b[1])]++},x=>prog.style.width=(x*100)+'%');
+  return {rtp:tot/n,base:base/n,fs:fs/n,trig:trig/n,hit:hit/n,best,big:big/n,mega:mega/n,epic:epic/n,avgFS:trig?played/trig:0,h:h.map(v=>v/n)};
+}
+async function run(cal){
+  let c=read();if(!c){$('status').textContent='Fix the fields marked in red first.';return}if(running)return;running=true;$('run').disabled=$('cal').disabled=true;
+  const n=+$('runs').value,t0=performance.now(),tg=parseFloat($('TARGET').value)/100;
+  if(cal&&tg>0){$('status').textContent='Calibrating…';const r0=await sim(c,Math.min(n,300000));c.SCALE=+(c.SCALE*tg/r0.rtp).toFixed(4);$('SCALE').value=c.SCALE}
+  $('status').textContent='Simulating…';const r=await sim(c,n);
+  const cls=tg>0?(Math.abs(r.rtp-tg)<.015?'good':Math.abs(r.rtp-tg)<.04?'warn':'bad'):'';
+  $('kpis').innerHTML=[
+    kpi('RTP (prize ÷ base)',pc(r.rtp),'base game '+pc(r.base)+' + free spins '+pc(r.fs),cls,tg>0?'Target '+pc(tg):''),
+    kpi('Avg prize per spin',usd(r.rtp*c.BASE),'base '+usd(c.BASE)),
+    kpi('Cost per player per day',usd(r.rtp*c.BASE*c.SPINS),c.SPINS+' free spins, if all are played'),
+    kpi('Spins that win',pc(r.hit),'any prize'),
+    kpi('Free spins trigger',oneIn(r.trig),'avg '+r.avgFS.toFixed(1)+' free spins a session'),
+    kpi('Big / Mega / Epic',oneIn(r.big),'mega '+oneIn(r.mega)+' · epic '+oneIn(r.epic)),
+    kpi('Biggest prize seen',usd(SLM.prize(c,r.best)),'×'+r.best.toFixed(1)+' base'),
+    kpi('Pay scale',c.SCALE,cal?'calibrated for '+pc(tg):''),
+  ].join('');
+  BO.bars($('histC'),BINS.map(b=>b[2]),r.h,{fmt:pc2,color:i=>i==0?'#e2273a':i>=4?'#ffd34d':'#35c15a'});
+  $('status').textContent=`Done: ${n.toLocaleString()} spins in ${((performance.now()-t0)/1000).toFixed(1)} s.${cal?' Pay scale set to '+c.SCALE+' (apply to use it in the game).':''}`;
+  running=false;$('run').disabled=$('cal').disabled=false;
+}
+$('run').onclick=()=>run(false);$('cal').onclick=()=>run(true);
+buildPT();fill(CUR);BO.wire(SLM.KEY,read,pack,fill,SLM.DEFAULTS);
+}
+</script>
+</body>
+</html>

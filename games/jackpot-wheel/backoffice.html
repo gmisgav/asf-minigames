@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jackpot Wheel · Back Office</title>
+<meta name="claude:search" content="Back office for the ASF Jackpot Wheel (free-play prize wheel with MINI, MINOR, MAJOR and GRAND jackpot segments): edit daily spins, jackpot amounts, and every segment's prize and landing weight; see exact odds, value per spin, cost per player per day and 1-in-N odds for each jackpot; confirm with a simulator and apply a test config to the game in this browser.">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Russo+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/backoffice.css">
+<style>
+.dl{width:100%;font-size:13px;border-collapse:collapse}
+.dl th,.dl td{padding:3px;border-top:1px solid var(--line);text-align:center}
+.dl td:first-child,.dl th:first-child{text-align:left;white-space:nowrap}
+.dl input,.dl select{width:100%;min-width:0;padding:4px 5px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <img src="../../shared/img/logo.png" alt="ASF">
+  <h1>BACK OFFICE · <span>JACKPOT WHEEL</span></h1>
+  <nav><a class="btn" href="../../index.html">‹ Portal</a><a class="btn" href="index.html">Open game ›</a></nav>
+</header>
+<main>
+  <div class="banner" id="live"><b>Test config is live in the game on this browser.</b><span>Players on other devices still get the defaults.</span><button id="clearLive" style="margin-left:auto">Remove test config</button></div>
+  <div class="col">
+    <section class="card">
+      <h2>Jackpots and spins</h2>
+      <p class="h">Free play. Each segment pays its Bonus Cash, or one of the four jackpots: MINI, MINOR, MAJOR, GRAND.</p>
+      <div class="g3">
+        <label>Free spins per day<input id="SPINS" inputmode="numeric"></label>
+        <label>MINI ($)<input id="J0" inputmode="decimal"></label>
+        <label>MINOR ($)<input id="J1" inputmode="decimal"></label>
+        <label>MAJOR ($)<input id="J2" inputmode="decimal"></label>
+        <label>GRAND ($)<input id="J3" inputmode="decimal"></label>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Outer wheel</h2>
+      <p class="h">Clockwise from the top. Type a $ prize, or J for a jackpot spin. Weight sets how often the wheel stops there; the segments look equal on screen.</p>
+      <div id="outer"></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card">
+      <h2>Odds and value</h2>
+      <p class="h">Exact figures from the weights. The simulator below confirms them with random spins.</p>
+      <div class="run">
+        <label>Spins per test<select id="runs"><option>100000</option><option selected>1000000</option><option>3000000</option></select></label>
+        <button class="primary" id="run">RUN SIMULATION</button>
+        <button id="apply">Apply to game (this browser)</button>
+        <button id="reset">Reset to defaults</button>
+        <button id="copy">Copy config</button>
+      </div>
+      <div id="prog"><i></i></div>
+      <div id="status">Edit any field to update the exact figures.</div>
+      <textarea id="json" readonly aria-label="Config JSON"></textarea>
+    </section>
+    <section class="card">
+      <h2>Results</h2>
+      <div id="kpis" class="kpis"></div>
+    </section>
+    <section class="card">
+      <h2>Where each spin lands</h2>
+      <p class="h">Chance per spin of each outer segment (gold = JACKPOT spin).</p>
+      <svg id="segC" class="chart" viewBox="0 0 760 250" role="img" aria-label="Chance of each outer segment"></svg>
+    </section>
+  </div>
+</main>
+<script src="../../shared/bo.js"></script>
+<script src="math.js"></script>
+<script>
+{
+const {$,pc,pc2,usd,oneIn,kpi}=BO;const CUR=JWM.load();
+function build(c){
+  $('outer').innerHTML=`<table class="dl"><thead><tr><th>#</th><th>Prize ($ or MINI / MINOR / MAJOR / GRAND)</th><th>Weight</th><th>Chance</th></tr></thead><tbody>`+c.OUTER.map((s,i)=>`<tr><td>${i+1}</td><td><input id="ov${i}" aria-label="Segment ${i+1} prize"></td><td><input id="ow${i}" inputmode="decimal" aria-label="Segment ${i+1} weight"></td><td id="op${i}"></td></tr>`).join('')+'</tbody></table>';
+}
+function fill(c){$('SPINS').value=c.SPINS;c.JP.forEach((v,j)=>$('J'+j).value=(v/100).toFixed(2));c.OUTER.forEach(([v,w],i)=>{$('ov'+i).value=JWM.jpOf(v)>=0?v:(v/100).toFixed(2);$('ow'+i).value=w});exact()}
+function read(){const r=BO.reader(),c=JSON.parse(JSON.stringify(JWM.DEFAULTS));
+  c.SPINS=Math.round(r.num($('SPINS'),1,1000));c.JP=[0,1,2,3].map(j=>Math.round(r.num($('J'+j),.01,1e7)*100));
+  c.OUTER=c.OUTER.map((s,i)=>{const el=$('ov'+i),raw=el.value.trim().toUpperCase();let v;if(JWM.jpOf(raw)>=0){v=raw;el.classList.remove('bad')}else v=Math.round(r.num(el,0,1e6)*100);return [v,r.num($('ow'+i),0,1e6)]});
+  if(!c.OUTER.some(s=>s[1]>0))r.ok=false;return r.ok?c:null}
+const pack=c=>({SPINS:c.SPINS,JP:c.JP,OUTER:c.OUTER});
+function exact(sim){
+  const c=read();if(!c){$('status').textContent='Fix the fields marked in red first.';return}const s=JWM.stats(c),to=c.OUTER.reduce((a,x)=>a+x[1],0);
+  c.OUTER.forEach((x,i)=>$('op'+i).textContent=pc2(x[1]/to));
+  $('kpis').innerHTML=[
+    kpi('Avg prize per spin',usd(s.ev),'cash '+usd(s.cash)+' + jackpots '+usd(s.jpv),'',sim?'simulated '+usd(sim.ev):''),
+    kpi('Cost per player per day',usd(s.ev*c.SPINS),c.SPINS+' free spins, if all are played'),
+    kpi('Any jackpot',oneIn(s.pJ),pc2(s.pJ)+' of spins'),
+    ...[3,2,1,0].map(j=>kpi(JWM.JPN[j]+' · '+usd(c.JP[j]),oneIn(s.pjp[j]),pc2(s.pjp[j])+' of spins','',sim?'simulated '+oneIn(sim.jp[j]):'')),
+    kpi('Share paid by jackpots',pc(s.jpv/s.ev),'of all value'),
+  ].join('');
+  BO.bars($('segC'),c.OUTER.map(x=>JWM.jpOf(x[0])>=0?x[0]:'$'+(x[0]/100)),c.OUTER.map(x=>x[1]/to),{fmt:pc,color:i=>JWM.jpOf(c.OUTER[i][0])>=0?'#ffd34d':'#4aa3ff'});
+}
+document.addEventListener('input',()=>exact());document.addEventListener('change',()=>exact());
+let running=false;
+$('run').onclick=async()=>{const c=read();if(!c||running)return;running=true;$('run').disabled=true;const n=+$('runs').value,t0=performance.now();let tot=0;const jp=[0,0,0,0];
+  await BO.chunk(n,()=>{const r=JWM.spin(c);tot+=r.prize;if(r.jp>=0)jp[r.jp]++},x=>$('prog').firstChild.style.width=(x*100)+'%');
+  exact({ev:tot/n,jp:jp.map(v=>v/n)});$('status').textContent=`Done: ${n.toLocaleString()} spins in ${((performance.now()-t0)/1000).toFixed(1)} s.`;running=false;$('run').disabled=false};
+build(CUR);fill(CUR);BO.wire(JWM.KEY,read,pack,fill,JWM.DEFAULTS);
+}
+</script>
+</body>
+</html>

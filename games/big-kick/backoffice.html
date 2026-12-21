@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Big Kick · Back Office</title>
+<meta name="claude:search" content="Back office for the ASF Big Kick crash mini game (kicked football grows a Bonus Cash prize until it explodes): edit the target RTP, prize base, max multiplier, growth speed and daily kicks, see the stop-point table with survival odds and yards, run an RTP simulator for every stop target and a realistic player mix, see the crash point distribution, and apply a test config to the game in this browser.">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Russo+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/backoffice.css">
+<style>
+.dl{width:100%;font-size:13px}
+.dl th,.dl td{padding:4px 3px;border-top:1px solid var(--line);text-align:center}
+.dl td:first-child,.dl th:first-child{text-align:left;white-space:nowrap}
+.dl td.m{font:500 14px Oswald;color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <img src="../../shared/img/logo.png" alt="ASF">
+  <h1>BACK OFFICE · <span>BIG KICK</span></h1>
+  <nav><a class="btn" href="../../index.html">‹ Portal</a><a class="btn" href="index.html">Open game ›</a></nav>
+</header>
+<main>
+  <div class="banner" id="live"><b>Test config is live in the game on this browser.</b><span>Players on other devices still get the defaults.</span><button id="clearLive" style="margin-left:auto">Remove test config</button></div>
+  <div class="col">
+    <section class="card">
+      <h2>Economy</h2>
+      <p class="h">Free play, no bet. The prize is base × the ball's multiplier. The ball explodes at a random point where the chance it is still flying at ×m is RTP ÷ m, so a kick is worth base × RTP on average wherever the player stops. 1 − RTP of kicks explode right off the foot.</p>
+      <div class="g3">
+        <label>Target RTP (%)<input id="RTP" inputmode="decimal"></label>
+        <label>Prize base ($)<input id="BASE" inputmode="decimal"></label>
+        <label>Max multiplier<input id="CAP" inputmode="decimal"></label>
+        <label>Seconds to double<input id="DOUBLE" inputmode="decimal"></label>
+        <label>Yards per double<input id="YPD" inputmode="decimal"></label>
+        <label>Free kicks per day<input id="KICKS" inputmode="numeric"></label>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Stop points</h2>
+      <p class="h">What the player sees and the odds the ball is still flying when they press STOP.</p>
+      <div id="table"></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card">
+      <h2>RTP simulator</h2>
+      <p class="h">Plays kicks with the game's own crash rule: a fixed stop target for each column, plus a player mix where each kick stops at a random target between ×1.2 and ×20.</p>
+      <div class="run">
+        <label>Kicks per test<select id="runs"><option>20000</option><option selected>100000</option><option>300000</option></select></label>
+        <button class="primary" id="run">RUN SIMULATION</button>
+        <button id="apply">Apply to game (this browser)</button>
+        <button id="reset">Reset to defaults</button>
+        <button id="copy">Copy config</button>
+      </div>
+      <div id="prog"><i></i></div>
+      <div id="status">Not run yet.</div>
+      <textarea id="json" readonly aria-label="Config JSON"></textarea>
+    </section>
+    <section class="card">
+      <h2>Results</h2>
+      <div id="kpis" class="kpis"><div class="empty">Run the simulation to see RTP.</div></div>
+    </section>
+    <section class="card">
+      <h2>Payout by stop target</h2>
+      <p class="h">Simulated payout ratio (prize ÷ base) for players who always stop at that multiplier. Bars should sit on the target line.</p>
+      <svg id="rtpC" class="chart" viewBox="0 0 760 250" role="img" aria-label="Simulated payout ratio by stop target"></svg>
+    </section>
+    <section class="card">
+      <h2>Where the ball explodes</h2>
+      <p class="h">Share of kicks by crash multiplier.</p>
+      <svg id="histC" class="chart" viewBox="0 0 760 250" role="img" aria-label="Distribution of crash points"></svg>
+    </section>
+  </div>
+</main>
+<script src="math.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),pc=x=>(100*x).toFixed(1)+'%',pc2=x=>(100*x)<1?(100*x).toFixed(2)+'%':(100*x).toFixed(1)+'%',usd=c=>'$'+(c/100).toFixed(2);
+const TARGETS=[1.2,1.5,2,3,5,10,20,50,100],BINS=[[0,1.0001,'Instant'],[1.0001,1.5,'1–1.5'],[1.5,2,'1.5–2'],[2,3,'2–3'],[3,5,'3–5'],[5,10,'5–10'],[10,20,'10–20'],[20,50,'20–50'],[50,100,'50–100'],[100,1e12,'100+']];
+const CUR=BKM.load();
+
+function fill(c){$('RTP').value=+(c.RTP*100).toFixed(2);$('BASE').value=(c.BASE/100).toFixed(2);$('CAP').value=c.CAP;$('DOUBLE').value=c.DOUBLE;$('YPD').value=c.YPD;$('KICKS').value=c.KICKS}
+function read(){
+  let ok=true;const num=(el,min,max)=>{const v=parseFloat(el.value);const g=isFinite(v)&&v>=min&&v<=max;el.classList.toggle('bad',!g);if(!g)ok=false;return v};
+  const c=Object.assign({},BKM.DEFAULTS);
+  c.RTP=num($('RTP'),1,100)/100;c.BASE=Math.round(num($('BASE'),.01,1000)*100);c.CAP=num($('CAP'),1.01,1e6);c.DOUBLE=num($('DOUBLE'),.2,30);c.YPD=num($('YPD'),1,200);c.KICKS=Math.round(num($('KICKS'),1,1000));
+  return ok?c:null;
+}
+function table(){
+  const c=read();if(!c)return;
+  $('table').innerHTML=`<table class="dl"><thead><tr><th>Stop at</th><th>Prize</th><th>Distance</th><th>Flight time</th><th>Still flying</th></tr></thead><tbody>`+
+    TARGETS.filter(m=>m<=c.CAP).map(m=>`<tr><td class="m">×${m}</td><td>${usd(BKM.prize(c,m))}</td><td>${BKM.yards(c,m)} yds</td><td>${BKM.timeTo(c,m).toFixed(1)} s</td><td>${pc2(BKM.survive(c,m))}</td></tr>`).join('')+
+    `<tr><td class="m">×${c.CAP} (max)</td><td>${usd(BKM.prize(c,c.CAP))}</td><td>${BKM.yards(c,c.CAP)} yds</td><td>${BKM.timeTo(c,c.CAP).toFixed(1)} s</td><td>${pc2(BKM.survive(c,c.CAP))}</td></tr></tbody></table>`;
+}
+document.addEventListener('input',table);
+
+function chunk(jobs,onProg){return new Promise(res=>{let i=0;const out=[];const tick=()=>{const t0=performance.now();while(i<jobs.length&&performance.now()-t0<30){out.push(jobs[i]());i++}onProg(i/jobs.length);if(i<jobs.length)setTimeout(tick,0);else res(out)};tick()})}
+const mixTarget=()=>Math.round(Math.exp(Math.log(1.2)+Math.random()*(Math.log(20)-Math.log(1.2)))*100)/100;
+let running=false;
+async function run(){
+  const c=read();if(!c){$('status').textContent='Fix the fields marked in red first.';return}
+  if(running)return;running=true;$('run').disabled=true;const n=+$('runs').value,t0=performance.now(),prog=$('prog').firstChild;$('status').textContent='Simulating…';
+  const tg=TARGETS.filter(m=>m<=c.CAP);
+  const jobs=tg.map(m=>()=>({k:m,r:BKM.simulate(c,m,n)}));
+  jobs.push(()=>({k:'mix',r:BKM.simulate(c,mixTarget,n)}));
+  jobs.push(()=>{const h=BINS.map(()=>0);for(let i=0;i<n;i++){const x=BKM.crash(c);h[BINS.findIndex(b=>x>=b[0]&&x<b[1])]++}return {k:'hist',h:h.map(v=>v/n)}});
+  const out=await chunk(jobs,p=>prog.style.width=(p*100)+'%');
+  render(c,out,tg);
+  $('status').textContent=`Done: ${(jobs.length*n).toLocaleString()} kicks in ${((performance.now()-t0)/1000).toFixed(1)} s.`;
+  running=false;$('run').disabled=false;
+}
+function render(c,out,tg){
+  const mix=out.find(o=>o.k=='mix').r,hist=out.find(o=>o.k=='hist').h,per=tg.map(m=>out.find(o=>o.k===m).r);
+  const cls=Math.abs(mix.rtp-c.RTP)<.015?'good':Math.abs(mix.rtp-c.RTP)<.04?'warn':'bad';
+  const k=(lab,val,sub,cl='',t='')=>`<div class="kpi ${cl}"><small>${lab}</small><b>${val}</b>${sub?`<em>${sub}</em>`:''}${t?`<em class="t">${t}</em>`:''}</div>`;
+  $('kpis').innerHTML=[
+    k('Payout ratio · player mix',pc(mix.rtp),'of the prize base, random stop ×1.2–20',cls,'Target '+pc(c.RTP)),
+    k('Avg prize per kick',usd(mix.rtp*c.BASE),'player mix, base '+usd(c.BASE)),
+    k('Cost per player per day',usd(mix.rtp*c.BASE*c.KICKS),c.KICKS+' free kicks, if all are played'),
+    k('Kicks that win',pc(mix.hit),'player mix'),
+    k('Instant explosions',pc(hist[0]),'blow up right off the foot'),
+    k('Biggest prize',usd(BKM.prize(c,c.CAP)),'ball reaches ×'+c.CAP+' ('+pc2(BKM.survive(c,c.CAP))+')'),
+  ].join('');
+  // payout bars
+  const Wd=760,Hd=250,l=48,r=12,t=12,b=212,mx=Math.max(1.1,...per.map(p=>p.rtp)),y=v=>b-(b-t)*v/mx,bw=(Wd-l-r)/tg.length;let s='';
+  for(const v of [0,.25,.5,.75,1].filter(v=>v<=mx))s+=`<line x1="${l}" x2="${Wd-r}" y1="${y(v)}" y2="${y(v)}" stroke="#1f3778"/><text x="${l-6}" y="${y(v)+4}" fill="#9db0dc" font-size="11" text-anchor="end">${(v*100).toFixed(0)}%</text>`;
+  per.forEach((p,i)=>{const x=l+i*bw+bw*.18,w=bw*.64,off=Math.abs(p.rtp-c.RTP)>.04;s+=`<rect x="${x}" y="${y(p.rtp)}" width="${w}" height="${b-y(p.rtp)}" rx="4" fill="${off?'#ffb547':'#4aa3ff'}"><title>×${tg[i]}: ${pc(p.rtp)} · wins ${pc(p.hit)}</title></rect><text x="${x+w/2}" y="${y(p.rtp)-5}" fill="#e8eeff" font-size="11" text-anchor="middle">${pc(p.rtp)}</text><text x="${x+w/2}" y="${b+18}" fill="#9db0dc" font-size="11" text-anchor="middle">×${tg[i]}</text>`});
+  s+=`<line x1="${l}" x2="${Wd-r}" y1="${y(c.RTP)}" y2="${y(c.RTP)}" stroke="#ffd34d" stroke-dasharray="6 5"/><text x="${Wd-r}" y="${y(c.RTP)-6}" fill="#ffd34d" font-size="11" text-anchor="end">target</text>`;
+  $('rtpC').innerHTML=s;
+  // histogram
+  const hm=Math.max(...hist)*1.15,hy=v=>b-(b-t)*v/hm,hb=(Wd-l-r)/BINS.length;s='';
+  for(const v of [0,.1,.2,.3,.4,.5].filter(v=>v<=hm))s+=`<line x1="${l}" x2="${Wd-r}" y1="${hy(v)}" y2="${hy(v)}" stroke="#1f3778"/><text x="${l-6}" y="${hy(v)+4}" fill="#9db0dc" font-size="11" text-anchor="end">${(v*100).toFixed(0)}%</text>`;
+  hist.forEach((v,i)=>{const x=l+i*hb+hb*.15,w=hb*.7;s+=`<rect x="${x}" y="${hy(v)}" width="${w}" height="${b-hy(v)}" rx="4" fill="${i==0?'#e2273a':'#35c15a'}"><title>${BINS[i][2]}: ${pc2(v)}</title></rect><text x="${x+w/2}" y="${hy(v)-5}" fill="#e8eeff" font-size="11" text-anchor="middle">${pc2(v)}</text><text x="${x+w/2}" y="${b+18}" fill="#9db0dc" font-size="11" text-anchor="middle">${BINS[i][2]}</text>`});
+  $('histC').innerHTML=s;
+}
+
+function liveBanner(){$('live').classList.toggle('on',!!localStorage.getItem(BKM.KEY))}
+const pack=c=>({RTP:c.RTP,BASE:c.BASE,CAP:c.CAP,DOUBLE:c.DOUBLE,YPD:c.YPD,KICKS:c.KICKS});
+$('run').onclick=run;
+$('apply').onclick=()=>{const c=read();if(!c)return;localStorage.setItem(BKM.KEY,JSON.stringify(pack(c)));liveBanner();$('status').textContent='Saved. Open the game in this browser to play with this config.'};
+$('reset').onclick=()=>{fill(BKM.DEFAULTS);table();$('status').textContent='Form reset to the shipped defaults (not yet applied to the game).'};
+$('clearLive').onclick=()=>{localStorage.removeItem(BKM.KEY);liveBanner();$('status').textContent='Test config removed. The game uses the shipped defaults again.'};
+$('copy').onclick=async()=>{const c=read();if(!c)return;const txt=JSON.stringify(pack(c),null,1),ta=$('json');ta.value=txt;ta.style.display='block';try{await navigator.clipboard.writeText(txt);$('status').textContent='Config copied to the clipboard.'}catch(e){ta.select();$('status').textContent='Select and copy the config below.'}};
+fill(CUR);table();liveBanner();
+}
+</script>
+</body>
+</html>

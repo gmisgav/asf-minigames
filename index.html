@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ASF Mini Games</title>
+<meta name="claude:search" content="The American Sports Fans (ASF) mini-games lobby: a navy and gold arcade hub that lists the ASF mini games and opens them, each with a Back Office for prize tuning and an RTP simulator. Games: All-Stars Slot, a 5-reel sports slot with free spins; Jackpot Wheel with MINI, MINOR, MAJOR and GRAND jackpots; Lucky Dice, a 3D dice board game where a token moves around prize tiles; Big Kick, a crash game; Touchdown Run, a football-field crossing game with cash out; and ASFlingo (Cannon 1), a pegboard drop game where a sweeping cannon fires a sports ball into multiplier slots.">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=Russo+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(130% 80% at 50% 0%,#123a8a,#071a4a 55%,#030b24);color:#fff;font:16px/1.4 Oswald,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 20px) 16px 40px}
+main{max-width:720px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:18px}
+img.logo{width:min(60vw,260px)}
+h1{margin:0;font:clamp(36px,9vw,52px)/1.05 'Russo One';font-style:italic;padding:0 .2em;background:linear-gradient(180deg,#fff,#ffd34d 55%,#f5b821);-webkit-background-clip:text;background-clip:text;color:transparent}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;width:100%}
+div.card{display:block;color:#fff;border:3px solid #f5b821;border-radius:18px;overflow:hidden;background:#0a2462;box-shadow:0 0 24px #f5b82155}
+a:focus-visible{outline:3px solid #ffd34d;outline-offset:3px}
+.art{display:block}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{text-decoration:none}
+.bo{display:inline-block;text-decoration:none;color:#cfe0ff;border:2px solid #2f7bff;border-radius:12px;padding:6px 14px;font:600 15px Oswald;letter-spacing:.04em;background:#071a4a}
+.bo:hover{background:#0d2a72}
+.art{aspect-ratio:4/3;background:url(shared/img/splash.jpg) 50% 25%/cover;position:relative}
+.art span{position:absolute;left:10px;top:10px;background:#f5b821;color:#1a1300;font:12px 'Russo One';padding:3px 8px;border-radius:6px}
+.info{padding:12px 14px}
+.info b{display:block;font:24px 'Russo One';font-style:italic;color:#ffd34d}
+.info p{margin:4px 0 12px;color:#cfe0ff;font-size:15px}
+.btn{display:inline-block;background:linear-gradient(180deg,#ffe27a,#f5b821 55%,#d68f0a);color:#1a1300;font:18px 'Russo One';font-style:italic;padding:8px 18px;border-radius:12px;box-shadow:0 3px 0 #8a5a00}
+.soon{color:#8ea2d4;font-size:14px}
+#snd{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:14px;z-index:5;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;border-radius:22px;border:2px solid #f5b821;background:#071a4acc;color:#fff;font:600 15px Oswald;letter-spacing:.04em;cursor:pointer}
+#snd svg{width:22px;height:22px}
+#snd:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}
+</style>
+</head>
+<body>
+<button id="snd" aria-pressed="false"></button>
+<main>
+  <img class="logo" src="shared/img/logo.png" alt="American Sports Fans">
+  <h1>MINI GAMES</h1>
+  <div class="grid">
+    <div class="card">
+      <a class="art" href="games/cannon-1/index.html" aria-label="Play ASFlingo"><span>NEW</span></a>
+      <div class="info"><b>ASFLINGO</b><p>Time the sweeping cannon, hit the Coin Pot, +1 Ball and ×2 bumpers, and drop into Bonus Cash cups. Run out of balls and unlock a Golden Round.</p>
+        <div class="acts"><a class="btn" href="games/cannon-1/index.html">PLAY ›</a><a class="bo" href="games/cannon-1/backoffice.html">BACK OFFICE</a></div></div>
+    </div>
+    <div class="card">
+      <a class="art" href="games/touchdown-run/index.html" aria-label="Play Touchdown Run" style="background-image:url(shared/img/card_football.jpg);background-position:50% 20%"><span>NEW</span></a>
+      <div class="info"><b>TOUCHDOWN RUN</b><p>Free play. Run the ball line by line down the field. Every line shows a bigger Bonus Cash prize. Take it before a defender tackles you, or go all the way for the touchdown.</p>
+        <div class="acts"><a class="btn" href="games/touchdown-run/index.html">PLAY ›</a><a class="bo" href="games/touchdown-run/backoffice.html">BACK OFFICE</a></div></div>
+    </div>
+    <div class="card">
+      <a class="art" href="games/big-kick/index.html" aria-label="Play Big Kick" style="background-image:url(shared/img/card_bigkick.jpg);background-position:50% 50%"><span>NEW</span></a>
+      <div class="info"><b>BIG KICK</b><p>Free play crash game. Boot the ball as far as it goes while the prize keeps growing. Press STOP before it explodes!</p>
+        <div class="acts"><a class="btn" href="games/big-kick/index.html">PLAY ›</a><a class="bo" href="games/big-kick/backoffice.html">BACK OFFICE</a></div></div>
+    </div>
+    <div class="card">
+      <a class="art" href="games/sports-slot/index.html" aria-label="Play All-Stars Slot" style="background-image:url(shared/img/card_slot.jpg);background-position:50% 50%"><span>NEW</span></a>
+      <div class="info"><b>ALL-STARS SLOT</b><p>5 reels, 1024 ways of football, basketball, soccer, baseball and hockey. 3 trophies start Free Spins with a growing multiplier.</p>
+        <div class="acts"><a class="btn" href="games/sports-slot/index.html">PLAY ›</a><a class="bo" href="games/sports-slot/backoffice.html">BACK OFFICE</a></div></div>
+    </div>
+    <div class="card">
+      <a class="art" href="games/jackpot-wheel/index.html" aria-label="Play Jackpot Wheel" style="background-image:url(shared/img/card_wheel.jpg);background-position:50% 50%"><span>NEW</span></a>
+      <div class="info"><b>JACKPOT WHEEL</b><p>Spin the gold ASF wheel for Bonus Cash. Hit JACKPOT to spin for the MINI, MINOR, MAJOR or the GRAND.</p>
+        <div class="acts"><a class="btn" href="games/jackpot-wheel/index.html">PLAY ›</a><a class="bo" href="games/jackpot-wheel/backoffice.html">BACK OFFICE</a></div></div>
+    </div>
+    <div class="card">
+      <a class="art" href="games/lucky-dice/index.html" aria-label="Play Lucky Dice" style="background-image:url(shared/img/card_dice.jpg);background-position:50% 50%"><span>NEW</span></a>
+      <div class="info"><b>LUCKY DICE</b><p>Roll the 3D dice and race your helmet around a board of prizes. Pass GO, open mystery boxes and collect all 5 sports for the ALL-STAR SET.</p>
+        <div class="acts"><a class="btn" href="games/lucky-dice/index.html">PLAY ›</a><a class="bo" href="games/lucky-dice/backoffice.html">BACK OFFICE</a></div></div>
+    </div>
+  </div>
+  <div class="soon">More ASF mini games coming.</div>
+</main>
+<script>
+{const b=document.getElementById('snd'),ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffd34d" d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#ffd34d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#8ea2d4" d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l6 6M22 9l-6 6" stroke="#8ea2d4" stroke-width="2" stroke-linecap="round"/></svg>';
+const get=()=>{try{return localStorage.getItem('asf_mute')==='1'}catch(e){return false}};
+const show=()=>{const m=get();b.innerHTML=(m?OFF:ON)+(m?'SOUND OFF':'SOUND ON');b.setAttribute('aria-pressed',String(m));b.setAttribute('aria-label',m?'Sound is off for all games. Turn on':'Sound is on for all games. Turn off')};
+b.onclick=()=>{try{localStorage.setItem('asf_mute',get()?'0':'1')}catch(e){}show()};show();}
+</script>
+</body>
+</html>

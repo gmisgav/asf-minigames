@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASFlingo · Back Office</title>
+<meta name="claude:search" content="Back office for the ASFlingo (Cannon 1) mini game: edit the prize ladders, coin pot, bumpers, cannon physics and round pricing, run an RTP simulator on the real game physics (round RTP, golden round RTP, per-ball RTP, best-timing RTP, bumper hit rates, landing distribution, RTP by fire timing, round payout percentiles), and apply a test config to the game in this browser.">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Russo+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/backoffice.css">
+</head>
+<body>
+<header>
+  <img src="../../shared/img/logo.png" alt="ASF">
+  <h1>BACK OFFICE · <span>ASFLINGO</span></h1>
+  <nav><a class="btn" href="../../index.html">‹ Portal</a><a class="btn" href="index.html">Open game ›</a></nav>
+</header>
+<main>
+  <div class="banner" id="live"><b>Test config is live in the game on this browser.</b><span>Players on other devices still get the defaults.</span><button id="clearLive" style="margin-left:auto">Remove test config</button></div>
+  <div class="col">
+    <section class="card">
+      <h2>Prize ladders</h2>
+      <p class="h">Cup prizes left to right, in stakes. Use a number, <b>0</b> for no win, or <b>B2</b> for +2 free balls. Gold = last ball of a round and every Golden Round ball.</p>
+      <table class="ladder"><colgroup><col class="lab"></colgroup><thead><tr id="lh"></tr></thead><tbody><tr id="lm"></tr><tr id="lg"></tr></tbody></table>
+    </section>
+    <section class="card">
+      <h2>Bumpers &amp; coin pot</h2>
+      <p class="h">Board is 1152 × 640. Each bumper pays once per ball.</p>
+      <table class="orbs"><thead><tr><th style="text-align:left">Bumper</th><th>x</th><th>y</th><th>radius</th></tr></thead><tbody id="orbs"></tbody></table>
+      <div class="g3" style="margin-top:10px">
+        <label>Pot start (stakes)<input id="potBase" inputmode="decimal"></label>
+        <label>Pot grows per ball<input id="potAdd" inputmode="decimal"></label>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Cannon &amp; physics</h2>
+      <div class="g5">
+        <label>Sweep (px)<input id="AMP" inputmode="decimal"></label>
+        <label>Period (s)<input id="PERIOD" inputmode="decimal"></label>
+        <label>Peg bounce<input id="E" inputmode="decimal"></label>
+        <label>Jitter<input id="JIT" inputmode="decimal"></label>
+        <label>Bumper kick<input id="KICK" inputmode="decimal"></label>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Rounds &amp; pricing</h2>
+      <div class="g3">
+        <label>Balls per round<input id="ROUND" inputmode="numeric"></label>
+        <label>Golden Round balls<input id="GROUND" inputmode="numeric"></label>
+        <label>Golden price (× stake)<input id="GPRICE" inputmode="decimal"></label>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Board preview</h2>
+      <canvas id="preview" width="1152" height="640" aria-label="Board preview with pegs, bumpers and cups"></canvas>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card">
+      <h2>RTP simulator</h2>
+      <p class="h">Fires balls through the real game physics at random times, then plays whole rounds from that sample.</p>
+      <div class="run">
+        <label>Balls to simulate<select id="shots"><option>5000</option><option selected>20000</option><option>50000</option></select></label>
+        <button class="primary" id="run">RUN SIMULATION</button>
+        <button id="apply">Apply to game (this browser)</button>
+        <button id="reset">Reset to defaults</button>
+        <button id="copy">Copy config</button>
+      </div>
+      <div id="prog"><i></i></div>
+      <div id="status">Not run yet.</div>
+      <textarea id="json" readonly aria-label="Config JSON"></textarea>
+    </section>
+    <section class="card">
+      <h2>Results</h2>
+      <div id="kpis" class="kpis"><div class="empty">Run the simulation to see RTP.</div></div>
+    </section>
+    <section class="card">
+      <h2>Where balls land</h2>
+      <svg id="slotsC" class="chart" viewBox="0 0 760 250" role="img" aria-label="Landing share per cup"></svg>
+    </section>
+    <section class="card">
+      <h2>RTP by fire timing</h2>
+      <p class="h">One cannon sweep, left to right. Shows how much a skilled player can gain by timing the shot. Small runs are noisy: use 20,000+ balls before deciding.</p>
+      <svg id="timeC" class="chart" viewBox="0 0 760 240" role="img" aria-label="Ball RTP by fire timing"></svg>
+      <div class="legend"><span><i style="background:var(--blue)"></i>Regular ball</span><span><i style="background:var(--mute);height:0;border-top:2px dashed var(--mute)"></i>Random-timing average</span></div>
+    </section>
+    <section class="card">
+      <h2>Round outcomes</h2>
+      <p class="h">Return per round as a share of what the player paid.</p>
+      <div id="pctT"><div class="empty">—</div></div>
+    </section>
+  </div>
+</main>
+<script src="physics.js"></script>
+<script src="ladders.js"></script>
+<script src="config.js"></script>
+<script src="rtp.js"></script>
+<script>
+{
+const B=BOARD,C=CANNON_CFG,$=id=>document.getElementById(id),N=B.SLOTS;
+const ORBC={pot:'#ffd34d',plus1:'#3ee683',x2:'#c58bff'},ORBN={pot:'Coin Pot',plus1:'+1 Ball',x2:'×2 Prize'};
+const PHYS=['AMP','PERIOD','E','JIT','KICK'];
+const fmt=(x,d=3)=>isFinite(x)?x.toFixed(d):'∞',pc=x=>(100*x).toFixed(1)+'%';
+
+/* ---------- form ---------- */
+function fill(cfg){
+  $('lh').innerHTML='<th></th>'+cfg.MULT.map((_,i)=>`<th>${i+1}</th>`).join('');
+  const row=(id,L,lab)=>$(id).innerHTML=`<td>${lab}</td>`+L.map((m,i)=>`<td><input data-l="${id}" data-i="${i}" value="${m}" aria-label="${lab} cup ${i+1}"></td>`).join('');
+  row('lm',cfg.MULT,'Regular');row('lg',cfg.GOLD,'Gold');
+  $('orbs').innerHTML=cfg.ORBS.map((o,i)=>`<tr><td><span class="dot" style="background:${ORBC[o.kind]}"></span>${ORBN[o.kind]}</td>`+['x','y','r'].map(k=>`<td><input data-o="${i}" data-k="${k}" value="${o[k]}" inputmode="decimal" aria-label="${ORBN[o.kind]} ${k}"></td>`).join('')+'</tr>').join('');
+  $('potBase').value=cfg.POT.BASE;$('potAdd').value=cfg.POT.ADD;
+  for(const k of PHYS)$(k).value=cfg.PHYS[k];
+  for(const k of ['ROUND','GROUND','GPRICE'])$(k).value=cfg[k];
+}
+function read(){
+  let ok=true;const num=(el,min=0)=>{const v=parseFloat(el.value);const good=isFinite(v)&&v>=min;el.classList.toggle('bad',!good);if(!good)ok=false;return v};
+  const cup=el=>{const t=el.value.trim().toUpperCase();if(t=='B2'||t=='+2'){el.classList.remove('bad');return 'B2'}return num(el)};
+  const L=id=>[...document.querySelectorAll(`input[data-l="${id}"]`)].map(cup);
+  const cfg={MULT:L('lm'),GOLD:L('lg'),POT:{BASE:num($('potBase')),ADD:num($('potAdd'))},
+    ORBS:C.DEFAULTS.ORBS.map((o,i)=>({kind:o.kind,x:num(document.querySelector(`[data-o="${i}"][data-k="x"]`)),y:num(document.querySelector(`[data-o="${i}"][data-k="y"]`)),r:num(document.querySelector(`[data-o="${i}"][data-k="r"]`),1)})),
+    PHYS:Object.fromEntries(PHYS.map(k=>[k,num($(k))])),ROUND:Math.round(num($('ROUND'),1)),GROUND:Math.round(num($('GROUND'),1)),GPRICE:num($('GPRICE'),.1)};
+  return ok?cfg:null;
+}
+document.addEventListener('input',()=>{const c=read();if(c){C.apply(c);preview()}});
+
+/* ---------- board preview ---------- */
+let lastHist=null;
+function preview(){
+  const c=$('preview').getContext('2d'),{W,H,SW,SLOT_TOP,FLOOR,PR}=B;c.clearRect(0,0,W,H);
+  const g=c.createRadialGradient(W/2,H*.4,40,W/2,H*.45,W*.7);g.addColorStop(0,'#0d2c7e');g.addColorStop(1,'#040f33');c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.strokeStyle='#4aa3ff55';c.lineWidth=4;c.beginPath();c.moveTo(W/2-B.AMP,B.CY);c.lineTo(W/2+B.AMP,B.CY);c.stroke();
+  c.fillStyle='#cfe2ff';for(const p of B.pegs){c.beginPath();c.arc(p.x,p.y,PR,0,7);c.fill()}
+  for(const o of B.ORBS){c.fillStyle=ORBC[o.kind]+'33';c.strokeStyle=ORBC[o.kind];c.lineWidth=4;c.beginPath();c.arc(o.x,o.y,o.r,0,7);c.fill();c.stroke();
+    c.fillStyle='#fff';c.font='600 22px Oswald';c.textAlign='center';c.textBaseline='middle';c.fillText(ORBN[o.kind],o.x,o.y)}
+  const M=read()?.MULT||MULT;
+  for(let k=0;k<N;k++){const x=k*SW;c.fillStyle='#0a1a4a';c.fillRect(x+4,SLOT_TOP,SW-8,FLOOR-SLOT_TOP);
+    if(lastHist){const hh=(FLOOR-SLOT_TOP)*Math.min(1,lastHist[k]/Math.max(...lastHist));c.fillStyle='#4aa3ff88';c.fillRect(x+4,FLOOR-hh,SW-8,hh)}
+    c.fillStyle='#fff';c.font='600 22px Oswald';c.textAlign='center';c.fillText(M[k]==='B2'?'+2':M[k]+'×',x+SW/2,SLOT_TOP+30)}
+}
+
+/* ---------- simulation ---------- */
+let running=false;
+function chunked(total,fn,onProg){return new Promise(res=>{let i=0;const out=[];const tick=()=>{const t0=performance.now();while(i<total&&performance.now()-t0<28){const r=fn(i);if(r)out.push(r);i++}onProg(i/total);if(i<total)setTimeout(tick,0);else res(out)};tick()})}
+async function run(){
+  const cfg=read();if(!cfg){$('status').textContent='Fix the fields marked in red first.';return}
+  if(running)return;running=true;$('run').disabled=true;C.apply(cfg);
+  const n=+$('shots').value,PH=40,per=Math.max(400,Math.round(n/25)),prog=$('prog').firstChild,t0=performance.now();
+  $('status').textContent='Firing '+n.toLocaleString()+' balls at random times…';
+  const rs=await chunked(n,()=>RTP.shot(B,Math.random()*100),p=>prog.style.width=(p*50)+'%');
+  $('status').textContent='Testing every fire timing…';
+  const ph=await chunked(PH*per,i=>({i:Math.floor(i/per),r:RTP.shot(B,B.PERIOD*Math.floor(i/per)/PH)}),p=>prog.style.width=(50+p*45)+'%');
+  const byPh=Array.from({length:PH},()=>[]);for(const x of ph)if(x.r)byPh[x.i].push(x.r);
+  $('status').textContent='Playing rounds…';await new Promise(r=>setTimeout(r,0));
+  const res={
+    ballN:RTP.perBall(rs,cfg.MULT,cfg.POT),ballG:RTP.perBall(rs,cfg.GOLD,cfg.POT),
+    timeN:byPh.map(h=>RTP.perBall(h,cfg.MULT,cfg.POT)),timeG:byPh.map(h=>RTP.perBall(h,cfg.GOLD,cfg.POT)),
+    hits:RTP.hits(rs),slots:RTP.slots(rs,N),rounds:RTP.rounds(rs,cfg,20000)};
+  prog.style.width='100%';
+  render(res,cfg);lastHist=res.slots;preview();
+  $('status').textContent=`Done: ${rs.length.toLocaleString()} balls + ${(PH*per).toLocaleString()} timing shots + 40,000 rounds in ${((performance.now()-t0)/1000).toFixed(1)} s.`;
+  running=false;$('run').disabled=false;
+}
+function band(x,good,warn){return x>=good[0]&&x<=good[1]?'good':x>=warn[0]&&x<=warn[1]?'warn':'bad'}
+function render(r,cfg){
+  const rn=r.rounds.normal,rg=r.rounds.golden,best=Math.max(...r.timeN),bestG=Math.max(...r.timeG);
+  const k=(lab,val,sub,cls='',tgt='')=>`<div class="kpi ${cls}"><small>${lab}</small><b>${val}</b>${sub?`<em>${sub}</em>`:''}${tgt?`<em class="t">${tgt}</em>`:''}</div>`;
+  const rc=band(rn.rtp,[.9,.97],[.85,1]),gc=band(rg.rtp,[.85,.95],[.8,1]),bc=band(best,[0,1.6],[0,2]);
+  $('kpis').innerHTML=[
+    k('Round RTP',pc(rn.rtp),`${cfg.ROUND} paid balls, last one gold`,rc,'Target 90–97%'),
+    k('Golden Round RTP',pc(rg.rtp),`of the ${cfg.GROUND}×${cfg.GPRICE} stake price`,gc,'Target 85–95%'),
+    k('Ball RTP · random',pc(r.ballN),'regular ball, earned balls included'),
+    k('Ball RTP · best timing',pc(best),'perfect timing, regular ball',bc,'Keep under 160%'),
+    k('Gold ball RTP',pc(r.ballG),`best timing ${pc(bestG)}`),
+    k('Coin Pot hits',pc(r.hits.pot),`pays ${cfg.POT.BASE}× + ${cfg.POT.ADD}× per ball`),
+    k('+1 Ball hits',pc(r.hits.plus1),'free extra ball'),
+    k('×2 Prize hits',pc(r.hits.x2),'doubles the cup'),
+    k('Balls per round',rn.balls.toFixed(1),`paid ${cfg.ROUND} + earned free balls`),
+    k('Rounds in profit',pc(rn.profit),'round returns ≥ what was paid'),
+  ].join('');
+  $('pctT').innerHTML=`<table class="pct"><thead><tr><th></th><th>Low 10%</th><th>Median</th><th>Top 10%</th><th>Top 1%</th><th>Best seen</th><th>Spread (SD)</th></tr></thead><tbody>
+    <tr><td>Normal round</td>${[rn.p10,rn.p50,rn.p90,rn.p99,rn.max,rn.sd].map(x=>`<td>${x.toFixed(2)}×</td>`).join('')}</tr>
+    <tr><td>Golden Round</td>${[rg.p10,rg.p50,rg.p90,rg.p99,rg.max,rg.sd].map(x=>`<td>${x.toFixed(2)}×</td>`).join('')}</tr></tbody></table>`;
+  slotsChart(r.slots,cfg);timeChart(r.timeN,r.ballN);
+}
+function slotsChart(h,cfg){
+  const Wd=760,Hd=250,l=40,b=200,t=14,bw=(Wd-l-10)/N,mx=Math.max(...h)*1.15,y=v=>b-(b-t)*v/mx;
+  let s='';for(let i=0;i<=4;i++){const v=mx*i/4;s+=`<line x1="${l}" x2="${Wd-10}" y1="${y(v)}" y2="${y(v)}" stroke="#1f3778"/><text x="${l-6}" y="${y(v)+4}" fill="#9db0dc" font-size="11" text-anchor="end">${(100*v).toFixed(0)}%</text>`}
+  h.forEach((v,i)=>{const x=l+i*bw+4,m=cfg.MULT[i],col=m==='B2'?'#3ee683':m===0?'#ff5a78':'#4aa3ff';
+    s+=`<rect x="${x}" y="${y(v)}" width="${bw-8}" height="${b-y(v)}" rx="3" fill="${col}"><title>Cup ${i+1}: ${pc(v)}</title></rect>`;
+    s+=`<text x="${x+(bw-8)/2}" y="${y(v)-5}" fill="#eaf0ff" font-size="11" text-anchor="middle">${(100*v).toFixed(1)}</text>`;
+    s+=`<text x="${x+(bw-8)/2}" y="${b+17}" fill="#eaf0ff" font-size="12" text-anchor="middle">${m==='B2'?'+2 balls':m+'×'}</text>`;
+    s+=`<text x="${x+(bw-8)/2}" y="${b+33}" fill="#ffd34d" font-size="11" text-anchor="middle">${cfg.GOLD[i]==='B2'?'+2':cfg.GOLD[i]+'×'}</text>`});
+  s+=`<text x="${l-6}" y="${b+17}" fill="#9db0dc" font-size="10" text-anchor="end">regular</text><text x="${l-6}" y="${b+33}" fill="#ffd34d" font-size="10" text-anchor="end">gold</text>`;
+  $('slotsC').innerHTML=s;
+}
+function timeChart(v,avg){
+  const Wd=760,Hd=240,l=44,r=10,t=12,b=205,mx=Math.max(1.6,...v.filter(isFinite))*1.08,x=i=>l+(Wd-l-r)*i/(v.length-1),y=q=>b-(b-t)*Math.min(q,mx)/mx;
+  let s='';const step=mx>3?1:.5;for(let q=0;q<=mx;q+=step)s+=`<line x1="${l}" x2="${Wd-r}" y1="${y(q)}" y2="${y(q)}" stroke="#1f3778"/><text x="${l-6}" y="${y(q)+4}" fill="#9db0dc" font-size="11" text-anchor="end">${(100*q).toFixed(0)}%</text>`;
+  s+=`<line x1="${l}" x2="${Wd-r}" y1="${y(1)}" y2="${y(1)}" stroke="#ff5a78" stroke-opacity=".5"/><text x="${Wd-r}" y="${y(1)-5}" fill="#ff5a78" font-size="11" text-anchor="end">break-even</text>`;
+  s+=`<line x1="${l}" x2="${Wd-r}" y1="${y(avg)}" y2="${y(avg)}" stroke="#9db0dc" stroke-dasharray="5 5"/>`;
+  s+=`<polyline fill="none" stroke="#4aa3ff" stroke-width="2.5" points="${v.map((q,i)=>x(i)+','+y(q)).join(' ')}"/>`;
+  v.forEach((q,i)=>s+=`<circle cx="${x(i)}" cy="${y(q)}" r="6" fill="transparent"><title>${(i*2.5).toFixed(1)}% of the sweep: ${pc(q)}</title></circle>`);
+  s+=`<text x="${l}" y="${b+22}" fill="#9db0dc" font-size="11">sweep start (centre, moving right)</text><text x="${Wd-r}" y="${b+22}" fill="#9db0dc" font-size="11" text-anchor="end">one full sweep</text>`;
+  $('timeC').innerHTML=s;
+}
+
+/* ---------- actions ---------- */
+function liveBanner(){$('live').classList.toggle('on',!!localStorage.getItem(C.KEY))}
+$('run').onclick=run;
+$('apply').onclick=()=>{const c=read();if(!c)return;localStorage.setItem(C.KEY,JSON.stringify(c));liveBanner();$('status').textContent='Saved. Open the game in this browser to play with this config.'};
+$('reset').onclick=()=>{fill(C.DEFAULTS);C.apply(C.DEFAULTS);preview();$('status').textContent='Form reset to the shipped defaults (not yet applied to the game).'};
+$('clearLive').onclick=()=>{localStorage.removeItem(C.KEY);liveBanner();$('status').textContent='Test config removed. The game uses the shipped defaults again.'};
+$('copy').onclick=async()=>{const c=read();if(!c)return;const txt=JSON.stringify(c,null,1);const ta=$('json');ta.value=txt;ta.style.display='block';try{await navigator.clipboard.writeText(txt);$('status').textContent='Config copied to the clipboard.'}catch(e){ta.select();$('status').textContent='Select and copy the config below.'}};
+fill(C.custom?C:C.DEFAULTS);liveBanner();preview();
+}
+</script>
+</body>
+</html>
