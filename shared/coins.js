@@ -31,7 +31,7 @@
       const al=p.home?1:Math.max(0,Math.min(1,(p.life-p.t)/.4));if(al<=0){C.list.splice(i,1);continue}
       coin(c,p.x,p.y,p.sz,p.spin,al);
       if(Math.abs(Math.cos(p.spin))>.97&&Math.random()<.25)C.glints.push({x:p.x-p.sz*.35,y:p.y-p.sz*.4,t:0,s:p.sz*.7})}
-    chipFrame(c,dt);
+    chipFrame(c,dt);flyFrame(c,dt);
     for(let i=C.glints.length-1;i>=0;i--){const g=C.glints[i];g.t+=dt;if(g.t>.35){C.glints.splice(i,1);continue}if(g.t<0)continue;star(c,g.x,g.y,g.s*Math.sin(g.t/.35*Math.PI),1)}
   };
   // A2B: the won amount flies as a gold "+$x.xx" chip from the win spot into the balance, dropping a coin trail.
@@ -55,6 +55,17 @@
     pill(c,x,y,q.txt,1-.45*e,q.big);
     if(u>=1){C.chips.splice(i,1);C.held=Math.max(0,C.held-q.cents);for(let j=0;j<7;j++)C.glints.push({x:q.tx+(Math.random()-.5)*60,y:q.ty+(Math.random()-.5)*26,t:-j*.03,s:8+Math.random()*8});
       const w=q.el.closest('.wal')||q.el;w.classList.remove('a2b-hit');void w.offsetWidth;w.classList.add('a2b-hit');q.onHome&&q.onHome()}}}
-  C.active=()=>C.list.length+C.queue.length+C.chips.length>0;
+  // quiet A2B: no amount text. n coins hop out of (x,y) and stream into the balance, which ticks up as each one lands.
+  C.flying=[];
+  C.fly=(x,y,cents,o={})=>{if(!(cents>0)||!o.target)return;const r=o.target.getBoundingClientRect();if(!r.width)return;const n=Math.max(1,Math.min(cents,o.n||6)),sz=o.size||12,w=o.spread||26;C.held+=cents;let left=cents;
+    for(let i=0;i<n;i++){const v=i==n-1?left:Math.floor(cents/n);left-=v;const a=-Math.PI/2+(Math.random()-.5)*1.5,d=w*(.7+Math.random()*1.2);
+      C.flying.push({x0:x+(Math.random()-.5)*w*.5,y0:y,hx:x+Math.cos(a)*d*1.3,hy:y+Math.sin(a)*d*1.7,tx:r.left+Math.min(r.width/2,r.height),ty:r.top+r.height/2,t:-i*(o.gap||.045)-(o.delay||0),v,sz:sz*(.85+Math.random()*.35),spin:Math.random()*6,el:o.target,onHome:o.onHome,last:i==n-1})}};
+  function flyFrame(c,dt){for(let i=C.flying.length-1;i>=0;i--){const q=C.flying[i];q.t+=dt;q.spin+=dt*10;if(q.t<0)continue;
+    if(q.t<.3){const u=q.t/.3,e=1-(1-u)*(1-u);coin(c,q.x0+(q.hx-q.x0)*e,q.y0+(q.hy-q.y0)*e,q.sz*(.5+.5*e),q.spin,1);continue}
+    const u=Math.min(1,(q.t-.3)/.55),e=u*u*(3-2*u),mx=(q.hx+q.tx)/2,my=Math.min(q.hy,q.ty)-70;
+    coin(c,(1-e)*(1-e)*q.hx+2*(1-e)*e*mx+e*e*q.tx,(1-e)*(1-e)*q.hy+2*(1-e)*e*my+e*e*q.ty,q.sz*(1-.25*e),q.spin,1);
+    if(u>=1){C.flying.splice(i,1);C.held=Math.max(0,C.held-q.v);C.glints.push({x:q.tx+(Math.random()-.5)*40,y:q.ty+(Math.random()-.5)*18,t:0,s:7+Math.random()*6});q.onHome&&q.onHome();
+      if(q.last){const w=q.el.closest('.wal')||q.el;w.classList.remove('a2b-hit');void w.offsetWidth;w.classList.add('a2b-hit')}}}}
+  C.active=()=>C.list.length+C.queue.length+C.chips.length+C.flying.length>0;
   root.ASFCoins=C;
 })(this);
