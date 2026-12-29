@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ASFlingo</title>
 <meta name="claude:search" content="ASFlingo, an American Sports Fans (ASF) landscape mini game: a cannon sweeps over a pegboard on a basketball court, football field or soccer pitch and the player taps Fire to drop a ball through steel pegs into prize chutes that pay Bonus Cash, two extra balls or a jackpot. Items on the board (extra balls, multiplier, coin pot, Bonus Cash, card pack pieces, jackpot targets) and repel shapes such as triangles, bars and domes are placed in the Back Office drag-and-drop designer. Rounds of 10 balls end with a gold ball and a Golden Round offer. A Plinko or pachinko style drop game.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Russo+One&display=swap" rel="stylesheet">
+<link href="../../shared/fonts/fonts.css?v=1" rel="stylesheet">
 <style>
 :root{--n1:#123a8a;--n2:#071a4a;--n3:#030b24;--gold:#f5b821;--gold2:#ffd34d;--blue:#2f7bff;--green:#35c15a;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -22,7 +21,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold2);outline-offs
 #frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .p{position:absolute;display:flex;align-items:center}
 .lab{font:600 calc(var(--u)*1.35) Oswald;letter-spacing:.04em;color:#dfe8ff;white-space:nowrap;line-height:1.05}
-.ital{font-family:'Russo One';font-style:italic;white-space:nowrap;padding-right:.15em;line-height:1.05}
+.ital{font-family:'Russo One';font-style:italic;white-space:nowrap;padding:0 .1em;line-height:1.05}
 .gt{background:linear-gradient(180deg,#fff6c4,#ffd34d 45%,#ee9d12);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .08em 0 #3a1f00)}
 #title{left:31%;right:31%;top:.4%;height:9.6%;justify-content:center;gap:calc(var(--u)*1.1)}
 #title img{height:calc(var(--u)*6)}#title b{font-size:calc(var(--u)*3)}
@@ -35,11 +34,12 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold2);outline-offs
 #pr .pip b{font:calc(var(--u)*1.5) 'Russo One';font-style:italic;margin-left:.3em}
 #info{left:29%;right:29%;top:9.9%;height:2.9%;justify-content:center;display:none;gap:.7em;font:600 calc(var(--u)*1.35) Oswald;letter-spacing:.04em;background:#030b24e0;border:1px solid #6f86bd;border-radius:calc(var(--u)*.5);z-index:2;pointer-events:none}
 #info.on{display:flex}#info span:first-child{color:var(--gold2)}#info.ready span:first-child{color:#7dffa0}
-#hud{left:3.2%;right:25.8%;top:90.9%;height:7.1%;gap:calc(var(--u)*.9)}
-.rnd{width:calc(var(--u)*3.8);height:calc(var(--u)*3.8);flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 32%,#2458c4,#071c50 75%);box-shadow:0 0 0 calc(var(--u)*.16) #f5b821,0 0 calc(var(--u)*.8) #000a}
-.rnd svg{width:58%;height:58%}
-.wal{display:flex;align-items:center;gap:calc(var(--u)*.7);height:calc(var(--u)*4);background:#040d2ce0;border:calc(var(--u)*.12) solid #5168a3;border-radius:calc(var(--u)*.7);padding:0 calc(var(--u)*1)}
-.wal .lab{font-size:calc(var(--u)*1.05)}.wal b{display:block;font-size:calc(var(--u)*1.75)}
+#hud{left:3.2%;right:25.8%;top:91.32%;height:7.1%;gap:calc(var(--u)*.9)}
+.rnd{width:calc(var(--u)*4.5);height:calc(var(--u)*4.5);border:0;border-radius:50%;background:url(../../shared/img/btns.webp?v=1) 50% 0/300% 100%;filter:drop-shadow(0 2px 5px #000a);transition:filter .15s,transform .1s}
+a.rnd{background-position:0 0}.rnd svg{display:none}
+.rnd:hover{filter:drop-shadow(0 0 8px #36c3ff) brightness(1.15)}.rnd:active{transform:scale(.93)}
+.wal{display:flex;align-items:center;gap:calc(var(--u)*.7);height:calc(var(--u)*4.1);background:#040d2ce0;border:calc(var(--u)*.12) solid #5168a3;border-radius:calc(var(--u)*.7);padding:0 calc(var(--u)*1)}
+.wal .lab{font-size:calc(var(--u)*1.05);line-height:1.05}.wal b{display:block;font-size:calc(var(--u)*1.8);padding:0}.wal>div:not(#dots){display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.15)}
 .wal.bonus{border-color:var(--green);box-shadow:0 0 calc(var(--u)*.8) #35c15a55}.wal.bonus b{color:#7dffa0}
 .wal img{width:calc(var(--u)*2.2)}
 .a2b-hit{animation:a2bHit .5s cubic-bezier(.2,1.6,.4,1)}@keyframes a2bHit{0%{transform:scale(1)}35%{transform:scale(1.14);box-shadow:0 0 0 3px #ffd34d,0 0 28px #ffd34d}100%{transform:scale(1)}}
@@ -49,15 +49,21 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold2);outline-offs
 #dots i{width:calc(var(--u)*1.55);height:calc(var(--u)*1.55);display:block;background:url(../../shared/img/lingo/parts.webp?v=1) 0 0/500% 100%}
 #dots i.basketball{background-position:25% 0}#dots i.football{background-position:50% 0}#dots i.soccer{background-position:75% 0}#dots i.g{background-position:100% 0;filter:drop-shadow(0 0 4px #ffd34d)}
 #dots i.off{filter:grayscale(1) brightness(.45);opacity:.7}
-#fire{left:74.6%;top:91%;width:21.5%;height:7.4%;justify-content:center;color:#2a1500;font:calc(var(--u)*3.6) 'Russo One';font-style:italic;letter-spacing:.01em;text-shadow:0 1px 0 #ffe9a0;clip-path:polygon(8% 0,95% 0,100% 45%,95% 100%,3% 100%,0 70%)}
+#fire{left:74.75%;top:91.05%;width:21.6%;height:7.05%;justify-content:center;color:#2a1500;font:calc(var(--u)*3.6) 'Russo One';font-style:italic;letter-spacing:.01em;text-shadow:0 1px 0 #ffe9a0;clip-path:polygon(8% 0,95% 0,100% 45%,95% 100%,3% 100%,0 70%)}
 #fire:hover{background:linear-gradient(180deg,#fff5,#fff0)}#fire:active{background:#0003}#fire:disabled{background:#0a0f2a77}
 /* big thumb button when the screen leaves room beside or under the stage */
 #thumb{position:fixed;z-index:3;display:none;place-items:center;border-radius:50%;background:radial-gradient(circle at 38% 28%,#ffe98a,#f5b821 50%,#c97a06);color:#2a1500;font:20px 'Russo One';font-style:italic;box-shadow:0 0 0 4px #7a3d00,0 0 0 6px #ffcf6a,0 8px 20px #000a}
 #thumb:active{transform:scale(.95)}#thumb:disabled{filter:grayscale(.6) brightness(.7)}
-#banner{position:absolute;left:0;right:0;top:36%;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;opacity:0}
-#banner.on{animation:pop 1.7s ease-out forwards}
-@keyframes pop{0%{opacity:0;transform:scale(.5)}12%{opacity:1;transform:scale(1.12)}22%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-24px)}}
-#bTxt{font:clamp(24px,4.6vw,46px)/1 'Russo One';font-style:italic;padding:0 .2em;background:linear-gradient(180deg,#fff6c4,#ffd34d 45%,#e09a10);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #6a3d00) drop-shadow(0 0 14px #000a);text-align:center}
+#banner{position:absolute;left:50%;top:33%;width:calc(var(--u,8px)*39);height:calc(var(--u,8px)*9.6);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u,8px)*.7);pointer-events:none;opacity:0;visibility:hidden;z-index:2}
+#banner[data-n="1"]{height:calc(var(--u,8px)*7.4)}
+#sign{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 6px 14px #000b)}
+#banner.on{animation:pop 2s ease-out forwards}
+@keyframes pop{0%{opacity:0;visibility:visible;transform:translate(-50%,-50%) scale(.82)}9%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}15%{transform:translate(-50%,-50%)}88%{opacity:1;transform:translate(-50%,-50%)}99%{visibility:visible}100%{opacity:0;visibility:hidden;transform:translate(-50%,-50%)}}
+#bTxt,#bAmt{position:relative;white-space:nowrap;text-align:center;font-style:italic;font-family:'Russo One';line-height:1}
+#bTxt{font-size:calc(var(--u,8px)*3*var(--fit,1));padding:0 .2em;background:linear-gradient(180deg,#fff6c4,#ffd34d 45%,#e09a10);-webkit-background-clip:text;background-clip:text;color:transparent}
+#bTxt.red{background-image:linear-gradient(180deg,#fff,#ff9c8a 45%,#ff4a60)}#bTxt.green{background-image:linear-gradient(180deg,#fff,#a8ffc0 45%,#38d56c)}
+#bAmt{font-size:calc(var(--u,8px)*1.9*var(--fit,1));color:#fff}#bAmt.red{color:#ffc2cb}
+#bAmt:empty{display:none}
 #offer h2{margin:0;font:clamp(22px,3.6vw,32px)/1 'Russo One';font-style:italic;padding:0 .2em;background:linear-gradient(180deg,#fff6c4,#ffd34d 45%,#e09a10);-webkit-background-clip:text;background-clip:text;color:transparent}
 #offer p{margin:0;color:#cfe0ff;font-size:13px}
 #offer .big{min-width:0;width:100%;font-size:clamp(15px,2.2vw,20px);min-height:44px}
@@ -100,7 +106,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold2);outline-offs
 #offer.on{display:flex}
 #tcfg{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:7;background:#e2273a;color:#fff;font:600 11px Oswald;letter-spacing:.05em;padding:1px 10px;border-radius:6px 6px 0 0;display:none;white-space:nowrap}
 @media (max-height:460px){#offer{top:3%;gap:3px;padding:8px 14px}}
-@media (prefers-reduced-motion:reduce){#banner.on{animation-duration:.01s;opacity:1}}
+@media (prefers-reduced-motion:reduce){#banner.on{animation-timing-function:steps(1)}}
 </style>
 </head>
 <body>
@@ -151,11 +157,14 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold2);outline-offs
   <div class="sub">Practice balance refills for free.</div>
   <button class="big" id="refill">REFILL $50 ›</button>
 </div>
-<script src="../../shared/coins.js?v=2"></script>
+<script src="../../shared/coins.js?v=2612295"></script>
+<script src="../../shared/cards.js?v=2612295"></script>
+<script src="../../shared/mgart.js?v=1"></script>
+<script src="../../shared/stage.js?v=2612295"></script>
 <script src="art.js?v=1"></script>
-<script src="physics.js?v=5"></script>
-<script src="config.js?v=7"></script>
-<script src="draw.js?v=7"></script>
-<script src="game.js?v=7"></script>
+<script src="physics.js?v=6"></script>
+<script src="config.js?v=8"></script>
+<script src="draw.js?v=8"></script>
+<script src="game.js?v=8"></script>
 </body>
 </html>

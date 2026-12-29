@@ -5,9 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Touchdown Run</title>
 <meta name="claude:search" content="Touchdown Run, an American Sports Fans (ASF) landscape mini game: a ball carrier crosses a football field yard line by yard line toward the end zone while defenders sprint across the field. Free play with daily runs, no bet: every yard line shows a Bonus Cash prize; cash out any time or get tackled and lose the run. Four difficulty levels, touchdown pays the top prize. ASF chrome frame, Go and Cash Out buttons, practice money.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Russo+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../shared/shell.css?v=2">
+<link href="../../shared/fonts/fonts.css?v=1" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/shell.css?v=2612295">
 <style>
 #start{background:linear-gradient(180deg,#030b2400 40%,#030b24cc 72%,#030b24),url(../../shared/img/card_football.jpg) 50% 30%/cover no-repeat,var(--n3)}
 #diffs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -16,7 +15,7 @@
 #diffs button small{font:600 11px Oswald;color:#cfe0ff}
 #diffs button[aria-pressed=true]{background:#1b2a5a;border-color:currentColor}
 </style>
-<link rel="stylesheet" href="../../shared/stage.css?v=2">
+<link rel="stylesheet" href="../../shared/stage.css?v=2612295">
 </head>
 <body>
 <canvas id="led"></canvas>
@@ -60,11 +59,11 @@
   </div>
 </div>
 <script src="../../shared/mgart.js?v=1"></script>
-<script src="../../shared/stage.js?v=2"></script>
+<script src="../../shared/stage.js?v=2612295"></script>
 <script src="../../shared/players.js"></script>
 <script src="../../shared/sprites.js"></script>
 <script src="../../shared/sound.js?v=1"></script>
-<script src="../../shared/coins.js"></script>
+<script src="../../shared/coins.js?v=2612295"></script>
 <script src="math.js"></script>
 <script>
 {
@@ -200,7 +199,7 @@ function tackled(){
 function cashOut(){
   if(!S.run||phase!='wait'||S.run.k<1)return;
   const m=mult(S.run.k),win=prize(S.run.k);S.bal+=win;
-  const [sx,sy]=toScreen(runner.x,RY);burst(sx,sy,m>=5?60:30);ASFCoins.a2b(sx,sy-60,win,{target:ASFStage.wallet($('bal')),delay:.15,big:m>=10});if(m>=5)rain(m>=20?60:30);
+  const [sx,sy]=toScreen(runner.x,RY);if(m>=5)burst(sx,sy,40);ASFCoins.a2b(sx,sy-60,win,{target:ASFStage.wallet($('bal')),delay:.15,big:m>=10});if(m>=5)rain(m>=20?60:30);
   play('kaching',.8);setTimeout(()=>play('coins',.6),80);if(m>=3)setTimeout(()=>play('sparkle',.6),300);
   banner(m>=10?'BIG WIN!':'PRIZE TAKEN!','+'+money(win)+' BONUS CASH');ledFlash=1;S.run=null;phase='end';ui();
   setTimeout(resetRun,1400);
@@ -217,7 +216,7 @@ function resetRun(){
   for(let i=defs.length-1;i>=0;i--)if(defs[i].kind!='amb')defs.splice(i,1);
   if(S.runs<=0)$('out').style.display='flex';ui();
 }
-function banner(txt,amt,red){$('bTxt').textContent=txt;$('bTxt').className=red?'red':'';$('bAmt').textContent=amt||'';$('bAmt').className=red?'lose':'';const b=$('banner');b.classList.remove('on');void b.offsetWidth;b.classList.add('on')}
+function banner(txt,amt,red){ASFStage.say(txt,amt,red?'red':'gold')}
 
 /* ---------- fx ---------- */
 function burst(x,y,n){ASFCoins.spray(x,y,n,{onHome:()=>{if(Math.random()<.35)play('tick',.15,1.8)}})}
@@ -260,13 +259,13 @@ function draw(dt){
   { // last zone: arrows into the end zone; end zone: the big touchdown prize
     const zx=GL+YD*(STEPS-.5),ex=W-GL/2,y=RY+56,td=short(TDM.prize(CFG,S.diff,STEPS)),done=S.run&&S.run.k>=STEPS,next=S.run&&S.run.k==STEPS-1&&phase!='tackle';
     c.fillStyle='#ffd34d';for(let i=0;i<3;i++){c.globalAlpha=.35+.45*((Math.sin(t*5-i)+1)/2);const ax=zx-18+i*14;c.beginPath();c.moveTo(ax,y-9);c.lineTo(ax+9,y);c.lineTo(ax,y+9);c.lineTo(ax+4,y);c.closePath();c.fill()}c.globalAlpha=1;
-    c.save();c.shadowColor=next||done?'#ffb52e':'rgba(0,0,0,.6)';c.shadowBlur=next||done?26:12;ASFStage.plate(c,'panel','gold',ex,RY+8,GL-6,150,.42);c.restore();
-    c.save();c.translate(ex,RY+10);c.textAlign='center';c.textBaseline='middle';
+    c.save();c.shadowColor=next||done?'#ffb52e':'rgba(0,0,0,.6)';c.shadowBlur=next||done?26:12;ASFStage.plate(c,'panel','gold',ex,RY+8,GL-2,150,.42);c.restore();
+    c.save();c.translate(ex,RY+8);c.textAlign='center';c.textBaseline='middle';
     const pulse=1+(next?.07:.03)*Math.sin(t*(next?6:3));c.scale(pulse,pulse);
-    c.font='italic 24px "Russo One"';c.fillStyle='#fff';c.fillText('TD',0,-36);c.font='600 13px Oswald';c.fillStyle='#ffe9b0';c.fillText('PRIZE',0,-15);
-    let fs=40;c.font=`italic ${fs}px "Russo One"`;while(c.measureText(td).width>GL-30&&fs>14){fs--;c.font=`italic ${fs}px "Russo One"`}
-    c.shadowColor='#ffd34d';c.shadowBlur=next||done?24:12;c.lineWidth=5;c.lineJoin='round';c.strokeStyle='#3a2400';c.strokeText(td,0,18);
-    const g=c.createLinearGradient(0,0,0,40);g.addColorStop(0,'#fff6c4');g.addColorStop(.5,'#ffd34d');g.addColorStop(1,'#e09a10');c.fillStyle=g;c.fillText(td,0,18);c.restore();
+    c.font='italic 24px "Russo One"';c.fillStyle='#fff';c.fillText('TD',0,-29);c.font='600 13px Oswald';c.fillStyle='#ffe9b0';c.fillText('PRIZE',0,-5);
+    let fs=40;c.font=`italic ${fs}px "Russo One"`;while(c.measureText(td).width>GL-36&&fs>9){fs--;c.font=`italic ${fs}px "Russo One"`}
+    c.shadowColor='#ffb52e';c.shadowBlur=next||done?16:0;c.lineWidth=3;c.lineJoin='round';c.strokeStyle='#3a2400';c.strokeText(td,0,24);
+    const g=c.createLinearGradient(0,14,0,34);g.addColorStop(0,'#fff6c4');g.addColorStop(.5,'#ffd34d');g.addColorStop(1,'#e09a10');c.fillStyle=g;c.fillText(td,0,24);c.restore();
   }
   // defenders
   spawnAmbient(dt);
@@ -298,8 +297,8 @@ function draw(dt){
   }
   if(phase=='tackle'){c.save();c.globalAlpha=Math.max(0,.35-(runner.fall-1)*.1);c.fillStyle='#e2273a';c.fillRect(0,0,W,H);c.restore()}
   for(let i=floats.length-1;i>=0;i--){const f=floats[i],age=t-f.t0;if(age>1.2){floats.splice(i,1);continue}
-    c.save();c.globalAlpha=Math.min(1,(1.2-age)*2.5);c.font='26px "Russo One"';c.textAlign='center';c.textBaseline='middle';c.lineWidth=5;c.strokeStyle='#020a24';
-    c.translate(f.x,f.y-age*40);c.strokeText(f.txt,0,0);c.fillStyle=f.col;c.fillText(f.txt,0,0);c.restore()}
+    c.save();c.globalAlpha=Math.min(1,(1.2-age)*2.5);
+    ASFStage.tag(c,f.txt,f.x,f.y-age*30,20,f.col,f.col=='#ffd34d'?'gold':'cyan');c.restore()}
 }
 
 /* ---------- loop ---------- */

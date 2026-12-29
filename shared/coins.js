@@ -31,43 +31,39 @@
       const al=p.home?1:Math.max(0,Math.min(1,(p.life-p.t)/.4));if(al<=0){C.list.splice(i,1);continue}
       coin(c,p.x,p.y,p.sz,p.spin,al);
       if(Math.abs(Math.cos(p.spin))>.97&&Math.random()<.25)C.glints.push({x:p.x-p.sz*.35,y:p.y-p.sz*.4,t:0,s:p.sz*.7})}
-    chipFrame(c,dt);flyFrame(c,dt);
+    flyFrame(c,dt);
     for(let i=C.glints.length-1;i>=0;i--){const g=C.glints[i];g.t+=dt;if(g.t>.35){C.glints.splice(i,1);continue}if(g.t<0)continue;star(c,g.x,g.y,g.s*Math.sin(g.t/.35*Math.PI),1)}
   };
-  // A2B: the won amount flies as a gold "+$x.xx" chip from the win spot into the balance, dropping a coin trail.
-  // The balance should show (real total - ASFCoins.held) so it ticks up only when the chip lands.
-  C.held=0;C.chips=[];
+  // A2B: won money leaves the winning spot as gold coins with comet tails and pours into the coin icon of the balance.
+  // The balance should show (real total - ASFCoins.held) so it climbs coin by coin.
+  // fly(x,y,cents,{target,n,size,spread,gap,delay,line:[dx,dy],from:[[x,y]..],onHome}); a2b() is the same with the count and size chosen here.
+  C.held=0;C.flying=[];C.rings=[];
   C.fmt=c=>'$'+(c/100).toFixed(2);
-  C.a2b=(x,y,cents,o={})=>{if(!(cents>0)||!o.target)return;const r=o.target.getBoundingClientRect();if(!r.width){return}
-    C.held+=cents;C.chips.push({x0:x,y0:y,tx:r.left+r.width/2,ty:r.top+r.height/2,t:-(o.delay||0),hold:o.hold==null?.45:o.hold,dur:.62,cents,txt:o.text||'+'+C.fmt(cents),big:o.big||cents>=500,el:o.target,onHome:o.onHome,trail:0})};
-  function pill(c,x,y,txt,k,big){const fs=(big?30:22)*k;c.save();c.font=`italic 700 ${fs}px "Russo One",Oswald,sans-serif`;const w=c.measureText(txt).width+fs*1.9,h=fs*1.55;
-    c.translate(x,y);c.shadowColor='rgba(255,190,40,.75)';c.shadowBlur=18*k;
-    const g=c.createLinearGradient(0,-h/2,0,h/2);g.addColorStop(0,'#173f95');g.addColorStop(1,'#061846');c.fillStyle=g;c.beginPath();c.roundRect(-w/2,-h/2,w,h,h/2);c.fill();c.shadowBlur=0;
-    c.lineWidth=2.5*k;c.strokeStyle='#ffd34d';c.stroke();
-    if(C.img&&C.img.naturalWidth)c.drawImage(C.img,-w/2+h*.12,-h*.38,h*.76,h*.76);
-    const tg=c.createLinearGradient(0,-fs/2,0,fs/2);tg.addColorStop(0,'#fff6c4');tg.addColorStop(.55,'#ffd34d');tg.addColorStop(1,'#d68f0a');
-    c.fillStyle=tg;c.textAlign='center';c.textBaseline='middle';c.fillText(txt,h*.32,fs*.05);c.restore()}
-  function chipFrame(c,dt){for(let i=C.chips.length-1;i>=0;i--){const q=C.chips[i];q.t+=dt;if(q.t<0)continue;
-    if(q.t<q.hold){const u=q.t/q.hold,k=u<.35?1.25*Math.sin(u/.35*Math.PI/2):1+.25*Math.cos((u-.35)/.65*Math.PI/2)*(1-u);pill(c,q.x0,q.y0-u*14,q.txt,Math.max(.01,k),q.big);continue}
-    const u=Math.min(1,(q.t-q.hold)/q.dur),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,mx=(q.x0+q.tx)/2,my=Math.min(q.y0,q.ty)-120;
-    const x=(1-e)*(1-e)*q.x0+2*(1-e)*e*mx+e*e*q.tx,y=(1-e)*(1-e)*(q.y0-14)+2*(1-e)*e*my+e*e*q.ty;
-    q.trail+=dt;if(q.trail>.045){q.trail=0;C.list.push({x,y,vx:(Math.random()-.5)*60,vy:-40,sz:7+Math.random()*4,spin:Math.random()*6,vs:9,t:0,floor:1e9,bounces:9,home:false,life:.45,delay:0})}
-    pill(c,x,y,q.txt,1-.45*e,q.big);
-    if(u>=1){C.chips.splice(i,1);C.held=Math.max(0,C.held-q.cents);for(let j=0;j<7;j++)C.glints.push({x:q.tx+(Math.random()-.5)*60,y:q.ty+(Math.random()-.5)*26,t:-j*.03,s:8+Math.random()*8});
-      const w=q.el.closest('.wal')||q.el;w.classList.remove('a2b-hit');void w.offsetWidth;w.classList.add('a2b-hit');q.onHome&&q.onHome()}}}
-  // quiet A2B: no amount text. n coins hop out of (x,y) and stream into the balance, which ticks up as each one lands.
-  C.flying=[];
-  C.fly=(x,y,cents,o={})=>{if(!(cents>0)||!o.target)return;const r=o.target.getBoundingClientRect();if(!r.width)return;const n=Math.max(1,Math.min(cents,o.n||6)),sz=o.size||12,w=o.spread||26;C.held+=cents;let left=cents;
-    for(let i=0;i<n;i++){const v=i==n-1?left:Math.floor(cents/n);left-=v;const a=-Math.PI/2+(Math.random()-.5)*1.5,d=w*(.7+Math.random()*1.2);
-      const lk=o.line?Math.random()-.5:0,bx=x+(o.line?o.line[0]*lk:0),by=y+(o.line?o.line[1]*lk:0);  // o.line=[dx,dy]: coins leave from along a line, not one point
-      
-      C.flying.push({x0:bx+(Math.random()-.5)*w*.5,y0:by,hx:bx+Math.cos(a)*d*1.3,hy:by+Math.sin(a)*d*1.7,tx:r.left+Math.min(r.width/2,r.height),ty:r.top+r.height/2,t:-i*(o.gap||.045)-(o.delay||0),v,sz:sz*(.85+Math.random()*.35),spin:Math.random()*6,el:o.target,onHome:o.onHome,last:i==n-1})}};
-  function flyFrame(c,dt){for(let i=C.flying.length-1;i>=0;i--){const q=C.flying[i];q.t+=dt;q.spin+=dt*10;if(q.t<0)continue;
-    if(q.t<.3){const u=q.t/.3,e=1-(1-u)*(1-u);coin(c,q.x0+(q.hx-q.x0)*e,q.y0+(q.hy-q.y0)*e,q.sz*(.5+.5*e),q.spin,1);continue}
-    const u=Math.min(1,(q.t-.3)/.55),e=u*u*(3-2*u),mx=(q.hx+q.tx)/2,my=Math.min(q.hy,q.ty)-70;
-    coin(c,(1-e)*(1-e)*q.hx+2*(1-e)*e*mx+e*e*q.tx,(1-e)*(1-e)*q.hy+2*(1-e)*e*my+e*e*q.ty,q.sz*(1-.25*e),q.spin,1);
-    if(u>=1){C.flying.splice(i,1);C.held=Math.max(0,C.held-q.v);C.glints.push({x:q.tx+(Math.random()-.5)*40,y:q.ty+(Math.random()-.5)*18,t:0,s:7+Math.random()*6});q.onHome&&q.onHome();
-      if(q.last){const w=q.el.closest('.wal')||q.el;w.classList.remove('a2b-hit');void w.offsetWidth;w.classList.add('a2b-hit')}}}}
-  C.active=()=>C.list.length+C.queue.length+C.chips.length+C.flying.length>0;
+  C.unit=()=>Math.max(9,Math.min(20,Math.min(innerWidth,innerHeight*1.6)*.0125));
+  const box=el=>el.closest('.wal')||el,icon=el=>{const w=box(el),i=w.querySelector('.coin,img');return i&&i.getBoundingClientRect().width?i:el};
+  C.a2b=(x,y,cents,o={})=>{const u=C.unit(),n=Math.round(Math.max(8,Math.min(34,8+cents/100*3)));C.fly(x,y,cents,{size:u,spread:u*2.6,n,gap:Math.min(.055,1.1/n),...o})};
+  C.fly=(x,y,cents,o={})=>{if(!(cents>0)||!o.target)return;const el=o.target,ic=icon(el),r=ic.getBoundingClientRect();if(!r.width)return;
+    const n=Math.max(1,Math.min(cents,o.n||6)),sz=o.size||12,w=o.spread||26,tx=r.left+(ic==el?Math.min(r.width/2,r.height):r.width/2),ty=r.top+r.height/2;C.held+=cents;let left=cents;
+    for(let i=0;i<n;i++){const v=i==n-1?left:Math.floor(cents/n);left-=v;const a=-Math.PI/2+(Math.random()-.5)*2.4,d=w*(.6+Math.random()*1.1),lk=o.line?Math.random()-.5:0,f=o.from&&o.from[i%o.from.length];
+      const bx=(f?f[0]:x)+(o.line?o.line[0]*lk:0)+(Math.random()-.5)*w*.4,by=(f?f[1]:y)+(o.line?o.line[1]*lk:0),hx=bx+Math.cos(a)*d*1.2,hy=by+Math.sin(a)*d*1.3,L=Math.hypot(tx-hx,ty-hy);
+      // each coin swings out to its own side, then dives into the balance
+      C.flying.push({x0:bx,y0:by,hx,hy,mx:(hx+tx)/2+(Math.random()-.5)*L*.34,my:Math.min(hy,(hy+ty)/2)-L*(.05+Math.random()*.16),tx,ty,t:-i*(o.gap||.045)-(o.delay||0),hold:.3+Math.random()*.08,dur:.5+Math.min(.22,L/4000),v,sz:sz*(.9+Math.random()*.3),spin:Math.random()*6,el,ic,onHome:o.onHome,last:i==n-1})}};
+  const at=(q,u)=>{const e=Math.pow(u,2.1),k=1-e;return [k*k*q.hx+2*k*e*q.mx+e*e*q.tx,k*k*q.hy+2*k*e*q.my+e*e*q.ty]};
+  function tail(c,q,u){c.save();c.globalCompositeOperation='lighter';const N=16,a=[],b=[];let [px,py]=at(q,Math.min(1,u+.01));
+    for(let i=0;i<=N;i++){const w=Math.max(0,u-i*.017),[x,y]=at(q,w),dx=px-x,dy=py-y,l=Math.hypot(dx,dy)||1,k=q.sz*.62*(1-i/N);a.push([x-dy/l*k,y+dx/l*k]);b.push([x+dy/l*k,y-dx/l*k]);px=x;py=y}
+    const [hx,hy]=at(q,u),g=c.createLinearGradient(hx,hy,px,py),m=Math.min(1,u*4);g.addColorStop(0,`rgba(255,222,120,${.75*m})`);g.addColorStop(.4,`rgba(255,165,40,${.38*m})`);g.addColorStop(1,'rgba(255,140,20,0)');
+    c.fillStyle=g;c.beginPath();a.concat(b.reverse()).forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.fill();c.restore()}
+  function flyFrame(c,dt){
+    for(let i=C.flying.length-1;i>=0;i--){const q=C.flying[i];q.t+=dt;if(q.t<0)continue;
+      if(q.t<q.hold){const u=q.t/q.hold,e=1-Math.pow(1-u,3);q.spin+=dt*7;coin(c,q.x0+(q.hx-q.x0)*e,q.y0+(q.hy-q.y0)*e,q.sz*(u<.5?.4+1.5*u:1.15-.15*(u-.5)*2),q.spin,1);continue}
+      const u=Math.min(1,(q.t-q.hold)/q.dur);q.spin+=dt*13;tail(c,q,u);const [x,y]=at(q,u);coin(c,x,y,q.sz*(1-.22*u),q.spin,1);
+      if(u>=1){C.flying.splice(i,1);C.held=Math.max(0,C.held-q.v);C.rings.push({x:q.tx,y:q.ty,t:0,s:q.sz*(q.last?4.2:2.4),d:q.last?.5:.3});
+        for(let j=0;j<(q.last?7:1);j++)C.glints.push({x:q.tx+(Math.random()-.5)*q.sz*(q.last?6:3),y:q.ty+(Math.random()-.5)*q.sz*3,t:-j*.03,s:q.sz*(.5+Math.random()*.6)});
+        q.ic.animate&&q.ic.animate([{transform:'scale(1)'},{transform:'scale(1.22)'},{transform:'scale(1)'}],{duration:150});q.onHome&&q.onHome();
+        if(q.last){const w=box(q.el);w.classList.remove('a2b-hit');void w.offsetWidth;w.classList.add('a2b-hit')}}}
+    for(let i=C.rings.length-1;i>=0;i--){const g=C.rings[i];g.t+=dt;const u=g.t/g.d;if(u>=1){C.rings.splice(i,1);continue}
+      c.save();c.globalCompositeOperation='lighter';const r=g.s*(.5+.8*u),gr=c.createRadialGradient(g.x,g.y,0,g.x,g.y,r);gr.addColorStop(0,`rgba(255,230,140,${.75*(1-u)})`);gr.addColorStop(.6,`rgba(255,170,40,${.3*(1-u)})`);gr.addColorStop(1,'rgba(255,150,20,0)');c.fillStyle=gr;c.beginPath();c.arc(g.x,g.y,r,0,7);c.fill();c.restore()}
+  }
+  C.active=()=>C.list.length+C.queue.length+C.flying.length>0;
   root.ASFCoins=C;
 })(this);

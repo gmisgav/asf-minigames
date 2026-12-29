@@ -41,12 +41,14 @@
     // clear pegs around each item so a ball can always pass between them
     B.pegs = B.pegs.filter(p => B.ITEMS.every(o => B.dist(o, p.x, p.y).d > B.R * 2 + B.PR));
   };
-  B.setup = cfg => { Object.assign(B, cfg.PHYS); B.SLOTS = cfg.MULT.length; B.ITEMS = cfg.ITEMS.map(o => Object.assign({}, o)); B.build() };
+  B.setup = cfg => { Object.assign(B, cfg.PHYS); B.COOL = cfg.COOL; B.SLOTS = cfg.MULT.length; B.ITEMS = cfg.ITEMS.map(o => Object.assign({}, o)); B.build() };
   // the rail is exactly as long as the cannon's travel: half its length, end caps included
   B.railHalf = () => Math.min(B.W / 2 - 14, B.AMP + 44);
   B.cannonX = t => B.W / 2 + Math.sin(t * Math.PI * 2 / B.PERIOD) * B.AMP;
   B.cannonV = t => Math.cos(t * Math.PI * 2 / B.PERIOD) * B.AMP * Math.PI * 2 / B.PERIOD;
   B.spawn = (t, extra) => Object.assign({ x: B.cannonX(t), y: B.CY + 52, vx: B.cannonV(t) * 0.12 + (Math.random() - 0.5) * 20, vy: 420, a: 0, n: 0, nb: 0, got: {} }, extra);
+  // a ball split by an Extra ball item: same stake, multiplier and history, thrown off to the other side
+  B.split = b => { const s = b.vx > 0 ? -1 : 1, v = Math.max(120, Math.abs(b.vx)) * (0.8 + Math.random() * 0.4); return Object.assign({}, b, { vx: s * v, vy: b.vy * (0.75 + Math.random() * 0.3) - 40, got: Object.assign({}, b.got), kid: 1 }) };
   B.slotOf = b => Math.max(0, Math.min(B.SLOTS - 1, Math.floor(b.x / B.SW)));
   // one fixed step; onPeg(peg, speed) for effects, onItem(item, index, first) when an item is hit; returns true on the step the ball lands
   B.step = (b, onPeg, onItem) => {

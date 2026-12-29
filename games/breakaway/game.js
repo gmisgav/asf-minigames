@@ -113,8 +113,7 @@ function pick(l){
 function moveDone(a){
   if(!a.ok){fail(a);return}
   const v=S.run.adds[a.lane];S.run.got.push(v);S.run.pot+=v;S.run.k=a.k1;if(a.k1<STEPS)S.run.adds=addsFor(S.run.plan[a.k1],S.run.pot);play('pop',.6,1.1);play('chime',.45,1+a.k1*.06);
-  floats.push({x:W/2,y:200,txt:SP[S.sport].beat[a.lane],col:'#fff',t0:t,size:40});
-  floats.push({x:W/2,y:250,txt:'+'+short(v)+'  ·  POT '+short(pot()),col:'#ffd34d',t0:t+.08,size:32});
+  ASFStage.say(SP[S.sport].beat[a.lane],'+'+short(v)+'  ·  POT '+short(pot()),'green');
   ledFlash=Math.max(ledFlash,.45);
   if(a.k1>=STEPS){finish();return}
   intro();
@@ -134,7 +133,7 @@ function fail(a){
 function cashOut(){
   if(!S.run||phase!='choose'||S.run.k<1)return;
   const k=S.run.k,win=pot(),m=win/CFG.BASE;S.bal+=win;
-  const [sx,sy]=toScreen(W/2,AY-AH*.6);burst(sx,sy,m>=5?60:30);ASFCoins.a2b(sx,sy-40,win,{target:ASFStage.wallet($('bal')),delay:.15,big:m>=10});if(m>=5)rain(m>=20?60:30);
+  const [sx,sy]=toScreen(W/2,AY-AH*.6);if(m>=5)burst(sx,sy,40);ASFCoins.a2b(sx,sy-40,win,{target:ASFStage.wallet($('bal')),delay:.15,big:m>=10});if(m>=5)rain(m>=20?60:30);
   play('kaching',.8);setTimeout(()=>play('coins',.6),80);if(m>=3)setTimeout(()=>play('sparkle',.6),300);
   banner(m>=10?'BIG WIN!':'PRIZE TAKEN!','+'+money(win)+' BONUS CASH');ledFlash=1;
   reveal={why:'cash',from:k+1,plan:S.run.plan,got:S.run.got,k,...(k<STEPS?missed(S.run.plan,k+1,S.run.pot,S.run.adds):{rows:[],bestPot:win})};S.run=null;phase='end';DEF.on=true;anim={kind:'hold',t0:t,dur:0};ui();
@@ -150,7 +149,7 @@ function finishPay(){
   reveal={why:'done',from:STEPS+1,plan:S.run.plan,got:S.run.got,k:STEPS,rows:[],bestPot:win};S.run=null;
   setTimeout(()=>{phase='end';ui();if(S.runs<=0)$('out').style.display='flex'},1400);
 }
-function banner(txt,amt,red){$('bTxt').textContent=txt;$('bTxt').className=red?'red':'';$('bAmt').textContent=amt||'';$('bAmt').className=red?'lose':'';const b=$('banner');b.classList.remove('on');void b.offsetWidth;b.classList.add('on')}
+function banner(txt,amt,red){ASFStage.say(txt,amt,red?'red':'gold')}
 function go(){if(!started)return;initAudio();if(phase=='idle'||phase=='end')startRun()}
 
 /* ---------- fx overlay ---------- */
@@ -220,7 +219,7 @@ function drawLadder(c){
   c.font='600 13px Oswald';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#9fd8ff';c.fillText('BIGGER AMOUNT = RISKIER',x0+w/2,y1-(STEPS-1)*rh-rh/2-13);
 }
 function drawReveal(c){
-  if(!reveal||phase=='finish')return;const r=reveal,from=r.from,n=STEPS-from+1;
+  if(!reveal||phase=='finish'||$('banner').classList.contains('on'))return;const r=reveal,from=r.from,n=STEPS-from+1;
   const w=n<=0?360:Math.min(W-270,n*116+40),x0=(W-206-16)/2-w/2+8,y0=24,h=166;
   c.save();ASFStage.plate(c,'panel',r.why=='fail'?'red':'gold',x0+w/2,y0+h/2,w+34,h+30,.5);
   const ttl=r.why=='done'?'PERFECT RUN!':'WHAT YOU MISSED  ·  BEST POT '+short(r.bestPot);text(c,ttl,x0+w/2,y0+24,22,gold(c,y0+12,y0+36));
@@ -289,7 +288,7 @@ function draw(dt){
   // soccer shot: the ball flies into the goal
   if(a&&a.kind=='finish'&&P()=='sc'&&u>.3){const v=ease((u-.3)/.45),sp=SP.sc,vy=sp.vy*H+8;const bx=W/2+20+(0-20)*v,by=AY-30+(vy-(AY-30))*v-Math.sin(v*Math.PI)*120;ball(c,bx,by,22*(1-.75*v),t*14)}
   if(a&&a.kind=='finish'&&u>.6){const vy=SP[P()].vy*H,fl=clamp(1-(u-.6)/.4,0,1);c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(W/2,vy,0,W/2,vy,220);g.addColorStop(0,`rgba(255,226,122,${.8*fl})`);g.addColorStop(1,'rgba(255,226,122,0)');c.fillStyle=g;c.fillRect(0,0,W,H);c.restore()}
-  if(phase=='choose'){const txt=(S.run.k?'POT ':'STARTING POT ')+short(pot())+'  ·  PICK A LANE';text(c,txt,W/2,DY-DH-30,24,'#fff')}
+  if(phase=='choose'){const txt=(S.run.k?'POT ':'STARTING POT ')+short(pot())+'  ·  PICK A LANE';if(!$('banner').classList.contains('on'))ASFStage.tag(c,txt,W/2,DY-DH-34,21,'#fff','cyan')}
   if(phase=='end'&&reveal&&reveal.why=='fail'){c.save();c.globalAlpha=.18;c.fillStyle='#e2273a';c.fillRect(0,0,W,H);c.restore()}
   drawReveal(c);
   if(phase=='idle'||phase=='end'&&!reveal){text(c,'PRESS PLAY',W/2,H*.36,40,gold(c,H*.36-20,H*.36+20))}

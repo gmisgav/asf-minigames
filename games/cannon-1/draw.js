@@ -42,9 +42,9 @@
   const FIT = { circle: [0, 0, 1], dome: [0, 0, .5], hex: [0, 0, .92], diamond: [0, 0, .74], star: [0, .05, .72], tri: [0, .24, .6], wedge: [-.27, .3, .56], bar: [0, 0, .5] };
   // o: item; q: {t, money(stakes)->text, pot, n (target number), lit, color, plain}
   D.item = (c, o, q = {}) => {
-    const f = o.f || 0, col = q.lit ? 'green' : o.color, hx = HEX[col], r = o.r * (1 + .1 * f), S = A.items, si = S.names.indexOf(o.shape), ci = S.colors.indexOf(col), t = q.t || 0;
-    c.save(); c.translate(o.x, o.y);
-    c.save(); c.globalCompositeOperation = 'lighter'; const R2 = r * 1.55, h = c.createRadialGradient(0, 0, r * .6, 0, 0, R2); h.addColorStop(0, hx + '66'); h.addColorStop(1, hx + '00'); c.globalAlpha = Math.min(1, .5 + .14 * Math.sin(t * 1.8 + o.x) + .8 * f + (q.lit ? .25 : 0)); c.fillStyle = h; c.beginPath(); c.arc(0, 0, R2, 0, 7); c.fill(); c.restore();
+    const f = o.f || 0, col = q.lit ? 'green' : q.rest ? 'white' : o.color, hx = HEX[col], r = o.r * (1 + .1 * f), S = A.items, si = S.names.indexOf(o.shape), ci = S.colors.indexOf(col), t = q.t || 0;
+    const rest = q.rest || 0; c.save(); c.translate(o.x, o.y); if (rest) c.globalAlpha = .5;
+    c.save(); c.globalCompositeOperation = 'lighter'; const R2 = r * 1.55, h = c.createRadialGradient(0, 0, r * .6, 0, 0, R2); h.addColorStop(0, hx + '66'); h.addColorStop(1, hx + '00'); c.globalAlpha = rest ? .12 : Math.min(1, .5 + .14 * Math.sin(t * 1.8 + o.x) + .8 * f + (q.lit ? .25 : 0)); c.fillStyle = h; c.beginPath(); c.arc(0, 0, R2, 0, 7); c.fill(); c.restore();
     c.save(); c.rotate((o.rot || 0) * Math.PI / 180);
     const k = 2 * r * S.cell / (S.cell - 2 * S.pad); if (ok(img.items)) { c.save(); c.shadowColor = 'rgba(0,0,10,.6)'; c.shadowBlur = 10; c.shadowOffsetY = 5; c.drawImage(img.items, si * S.cell, ci * S.cell, S.cell, S.cell, -k / 2, -k / 2, k, k); c.restore();
       if (f > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = f * .8; c.drawImage(img.items, si * S.cell, ci * S.cell, S.cell, S.cell, -k / 2, -k / 2, k, k); c.restore() } }
@@ -53,14 +53,16 @@
       let [fx, fy, fs] = FIT[o.shape]; const a = (o.rot || 0) * Math.PI / 180, lx = (fx * Math.cos(a) - fy * Math.sin(a)) * r, ly = (fx * Math.sin(a) + fy * Math.cos(a)) * r, u = r * fs, W = u * 1.36; c.translate(lx, ly);
       const bar = o.shape == 'bar', M = q.money || (v => v + '×');
       if (bar && Math.abs(((o.rot || 0) % 180 + 180) % 180 - 90) > 20) { const A = { ball: '+' + o.v + (o.v == 1 ? ' BALL' : ' BALLS'), cash: M(o.v), mult: '×' + o.v + ' PRIZE', pot: 'POT ' + (q.pot || ''), target: 'TARGET ' + (q.n || ''), card: 'CARD' }[o.kind]; c.rotate(a > Math.PI / 2 || a < -Math.PI / 2 ? a + Math.PI : a); txt(c, A, 0, 1, r * .24, o.kind == 'cash' || o.kind == 'pot' ? HEX.gold : '#fff', { max: r * 1.45 }) }
-      else if (o.kind == 'ball') { txt(c, '+' + o.v, 0, -u * .16, u * .72, '#fff', { max: W, glow: hx }); txt(c, o.v == 1 ? 'BALL' : 'BALLS', 0, u * .42, u * .3, '#fff', { font: 'o', max: W }) }
-      else if (o.kind == 'mult') { txt(c, '×' + o.v, 0, -u * .16, u * .72, '#fff', { max: W, glow: hx }); txt(c, 'PRIZE', 0, u * .42, u * .3, '#fff', { font: 'o' }) }
-      else if (o.kind == 'cash') { txt(c, M(o.v), 0, -u * .12, u * .52, HEX.gold, { max: W, glow: '#f5b821' }); txt(c, 'BONUS', 0, u * .4, u * .26, '#fff', { font: 'o' }) }
+      else if (o.kind == 'ball') { txt(c, '+' + o.v, 0, -u * .13, u * .58, '#fff', { max: u * 1.08, glow: hx }); txt(c, o.v == 1 ? 'BALL' : 'BALLS', 0, u * .36, u * .25, '#fff', { font: 'o', max: u * 1.1 }) }
+      else if (o.kind == 'mult') { txt(c, '×' + o.v, 0, -u * .13, u * .58, '#fff', { max: u * 1.08, glow: hx }); txt(c, 'PRIZE', 0, u * .36, u * .24, '#fff', { font: 'o' }) }
+      else if (o.kind == 'cash') { txt(c, M(o.v), 0, -u * .1, u * .42, HEX.gold, { max: u * 1.08, glow: '#f5b821' }); txt(c, 'BONUS', 0, u * .31, u * .22, '#fff', { font: 'o' }) }
       else if (o.kind == 'pot') {
-        txt(c, 'COIN POT', 0, -u * .5, u * .22, HEX.gold, { font: 'o' }); txt(c, q.pot || '', 0, -u * .08, u * .44, '#fff', { max: W });
-        if (ok(img.coin)) for (const [x, y, s] of [[-.3, .42, .3], [.3, .42, .3], [0, .4, .38]]) c.drawImage(img.coin, (x - s / 2) * u, (y - s / 2) * u, s * u, s * u)
+        // three centred rows, all well inside the neon ring
+        txt(c, 'COIN POT', 0, -u * .4, u * .2, HEX.gold, { font: 'o', max: u * .85 }); txt(c, q.pot || '', 0, -u * .02, u * .42, '#fff', { max: u * 1.18 });
+        if (ok(img.coin)) for (const [x, y, s] of [[-.23, .4, .22], [.23, .4, .22], [0, .4, .28]]) c.drawImage(img.coin, (x - s / 2) * u, (y - s / 2) * u, s * u, s * u)
       } else if (o.kind == 'target') { c.font = `italic ${u}px "Russo One"`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = u * .12; c.strokeStyle = 'rgba(2,8,28,.9)'; c.strokeText(q.n || '', -u * .04, u * .04); c.fillStyle = q.lit ? '#d8ffe2' : '#ffe9a8'; c.shadowColor = hx; c.shadowBlur = 14; c.fillText(q.n || '', -u * .04, u * .04); c.shadowBlur = 0 }
       else if (o.kind == 'card') { txt(c, 'CARD', 0, u * .04, u * .5, '#fff', { font: 'o', max: W * 1.1 }) }
+      if (rest) { c.translate(-lx, -ly); c.globalAlpha = 1; c.lineCap = 'round'; c.lineWidth = r * .1; c.strokeStyle = 'rgba(2,10,30,.75)'; c.beginPath(); c.arc(0, 0, r * 1.02, 0, 7); c.stroke(); c.strokeStyle = HEX[o.color]; c.shadowColor = HEX[o.color]; c.shadowBlur = 8; c.beginPath(); c.arc(0, 0, r * 1.02, -Math.PI / 2, -Math.PI / 2 + (1 - rest) * Math.PI * 2); c.stroke(); c.shadowBlur = 0; c.translate(lx, ly) }
       if (q.lit) { const s = r * .3; c.translate(r * .66 - lx, r * .66 - ly); c.fillStyle = '#0c7a35'; c.beginPath(); c.arc(0, 0, s, 0, 7); c.fill(); c.lineWidth = s * .2; c.strokeStyle = '#7dffa0'; c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = s * .26; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-s * .42, 0); c.lineTo(-s * .1, s * .34); c.lineTo(s * .46, -s * .34); c.stroke() }
     }
     c.restore();

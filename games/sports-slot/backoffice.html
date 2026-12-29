@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>All-Stars Slot · Back Office</title>
 <meta name="claude:search" content="Back office for the ASF All-Stars free-play slot (5 reels, 4 rows, 1024 ways, Scatter free spins with a growing multiplier): edit the prize base, daily spins, paytable, reel strip weights and free spin rules, calibrate the pay scale to a target RTP, run a Monte Carlo simulator for RTP, hit rate, free spin frequency and big win rates, and apply a test config to the game in this browser.">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Russo+One&display=swap" rel="stylesheet">
+<link href="../../shared/fonts/fonts.css?v=1" rel="stylesheet">
 <link rel="stylesheet" href="../../shared/backoffice.css">
 <style>
 .dl{width:100%;font-size:13px;border-collapse:collapse}
 .dl th,.dl td{padding:3px;border-top:1px solid var(--line);text-align:center}
 .dl td:first-child,.dl th:first-child{text-align:left;white-space:nowrap}
 .dl input{width:100%;min-width:0;padding:4px 5px;font-size:13px}
-.sym{display:inline-block;width:28px;height:28px;vertical-align:middle;margin-right:6px;background:url(../../shared/img/sym.webp) 0 0/168px 84px no-repeat}
+.sym{display:inline-block;width:28px;height:28px;vertical-align:middle;margin-right:6px;background:url(../../shared/img/sym.webp?v=2) 0 0/168px 84px no-repeat}
 </style>
 </head>
 <body>
@@ -37,6 +37,8 @@
         <label>Multiplier step per win<input id="MSTEP" inputmode="decimal"></label>
         <label>Retrigger free spins<input id="RETRIG" inputmode="numeric"></label>
         <label>Max free spins<input id="MAXFS" inputmode="numeric"></label>
+        <label>Card stars per pack<input id="CARDS" inputmode="numeric"></label>
+        <label>Card star chance per reel (%)<input id="CARDP" inputmode="decimal"></label>
       </div>
     </section>
     <section class="card">
@@ -74,7 +76,7 @@
   </div>
 </main>
 <script src="../../shared/bo.js"></script>
-<script src="math.js"></script>
+<script src="math.js?v=2"></script>
 <script>
 {
 const {$,pc,pc2,usd,oneIn,kpi}=BO;
@@ -82,14 +84,14 @@ const ORDER=[12,5,0,1,2,3,4,6,7,8,9,10,11],CUR=SLM.load();
 const BINS=[[0,1e-9,'0'],[1e-9,1,'<1'],[1,3,'1–3'],[3,10,'3–10'],[10,25,'10–25'],[25,50,'25–50'],[50,1e9,'50+']];
 function buildPT(){$('pt').innerHTML=`<table class="dl"><thead><tr><th>Symbol</th><th>3×</th><th>4×</th><th>5×</th><th>Weight</th></tr></thead><tbody>`+
   ORDER.map(i=>`<tr><td><span class="sym" style="background-position:${-(i%6)*28}px ${-Math.floor(i/6)*28}px"></span>${SLM.NAMES[i]}</td>${i==SLM.WILD?'<td colspan="3" style="color:var(--mute)">substitutes</td>':[0,1,2].map(k=>`<td><input id="p${i}_${k}" inputmode="decimal" aria-label="${SLM.NAMES[i]} pays ${k+3}"></td>`).join('')}<td><input id="w${i}" inputmode="numeric" aria-label="${SLM.NAMES[i]} weight"></td></tr>`).join('')+'</tbody></table>'}
-function fill(c){$('BASE').value=(c.BASE/100).toFixed(2);$('SPINS').value=c.SPINS;$('SCALE').value=c.SCALE;[0,1,2].forEach(k=>$('FS'+(k+3)).value=c.FS[k]);$('MSTEP').value=c.MSTEP;$('RETRIG').value=c.RETRIG;$('MAXFS').value=c.MAXFS;
+function fill(c){$('BASE').value=(c.BASE/100).toFixed(2);$('SPINS').value=c.SPINS;$('SCALE').value=c.SCALE;[0,1,2].forEach(k=>$('FS'+(k+3)).value=c.FS[k]);$('MSTEP').value=c.MSTEP;$('RETRIG').value=c.RETRIG;$('MAXFS').value=c.MAXFS;$('CARDS').value=c.CARDS;$('CARDP').value=+(c.CARDP*100).toFixed(2);
   ORDER.forEach(i=>{if(i!=SLM.WILD)[0,1,2].forEach(k=>$(`p${i}_${k}`).value=c.PAY[i][k]);$('w'+i).value=c.WGT[i]})}
 function read(){const r=BO.reader(),c=JSON.parse(JSON.stringify(SLM.DEFAULTS));
   c.BASE=Math.round(r.num($('BASE'),.01,1000)*100);c.SPINS=Math.round(r.num($('SPINS'),1,1000));c.SCALE=r.num($('SCALE'),.01,100);c.FS=[3,4,5].map(n=>Math.round(r.num($('FS'+n),0,100)));
-  c.MSTEP=r.num($('MSTEP'),0,10);c.RETRIG=Math.round(r.num($('RETRIG'),0,100));c.MAXFS=Math.round(r.num($('MAXFS'),1,500));
+  c.MSTEP=r.num($('MSTEP'),0,10);c.RETRIG=Math.round(r.num($('RETRIG'),0,100));c.MAXFS=Math.round(r.num($('MAXFS'),1,500));c.CARDS=Math.round(r.num($('CARDS'),1,20));c.CARDP=r.num($('CARDP'),0,100)/100;
   ORDER.forEach(i=>{if(i!=SLM.WILD)c.PAY[i]=[0,1,2].map(k=>r.num($(`p${i}_${k}`),0,10000));c.WGT[i]=Math.round(r.num($('w'+i),0,50))});
   return r.ok?c:null}
-const pack=c=>({BASE:c.BASE,SPINS:c.SPINS,SCALE:c.SCALE,PAY:c.PAY,WGT:c.WGT,FS:c.FS,MSTEP:c.MSTEP,RETRIG:c.RETRIG,MAXFS:c.MAXFS});
+const pack=c=>({BASE:c.BASE,SPINS:c.SPINS,SCALE:c.SCALE,PAY:c.PAY,WGT:c.WGT,FS:c.FS,MSTEP:c.MSTEP,RETRIG:c.RETRIG,MAXFS:c.MAXFS,CARDS:c.CARDS,CARDP:c.CARDP});
 let running=false;
 async function sim(c,n){
   const st=SLM.strips(c),h=BINS.map(()=>0);let tot=0,base=0,fs=0,trig=0,hit=0,best=0,big=0,mega=0,epic=0,played=0;const prog=$('prog').firstChild;

@@ -15,7 +15,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold2);outline-offs
 .wal{display:flex;align-items:center;gap:7px;height:44px;background:#06143acc;border:2px solid #2a4a92;border-radius:12px;padding:0 12px 0 7px;line-height:1.05}
 .wal>div{display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:center}
 .wal small{display:block;font:600 10px Oswald;letter-spacing:.05em;color:#b8c8ee;white-space:nowrap}
-.wal b{display:block;font:clamp(14px,2vw,19px)/1 'Russo One';font-style:italic;padding-right:.15em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wal b{display:block;font:clamp(14px,2vw,19px)/1 'Russo One';font-style:italic;white-space:nowrap;font-variant-numeric:tabular-nums}
 .wal.bonus{border-color:var(--green)}.wal.bonus b{color:#7dffa0}
 .wal.pad{padding-left:12px;min-width:76px;justify-content:center}
 .coin{width:22px;height:22px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c4,#ffd34d 38%,#c98a0b);box-shadow:inset 0 0 0 2px #e0a118;display:grid;place-items:center;color:#7a4b00;font:700 13px Oswald}
@@ -26,13 +26,15 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold2);outline-offs
 #act:active{transform:translateY(1px)}
 #act:disabled{filter:grayscale(.7) brightness(.7)}
 #bar.s1 .wal small:not(.keep),#bar.s1 #auto{display:none}
-#banner{position:absolute;left:0;right:0;top:34%;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;opacity:0}
+#banner{position:absolute;left:50%;top:26%;width:calc(var(--u,8px)*39);height:calc(var(--u,8px)*9.6);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u,8px)*.7);pointer-events:none;opacity:0;visibility:hidden;z-index:2}
+#banner[data-n="1"]{height:calc(var(--u,8px)*7.4)}
+#sign{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 6px 14px #000b)}
 #banner.on{animation:pop 2s ease-out forwards}
-@keyframes pop{0%{opacity:0;transform:scale(.5)}10%{opacity:1;transform:scale(1.12)}20%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-24px)}}
-#bTxt{font:clamp(30px,6vw,64px)/1 'Russo One';font-style:italic;padding:0 .2em;background:linear-gradient(180deg,#fff6c4,#ffd34d 45%,#e09a10);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #6a3d00) drop-shadow(0 0 14px #000a);text-align:center}
-#bTxt.red{background:linear-gradient(180deg,#fff,#ffb36b 40%,#e2273a);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 3px 0 #5a0010) drop-shadow(0 0 16px #000a)}
-#bAmt{font:clamp(18px,3vw,30px) 'Russo One';background:#0a0f1ee6;border:3px solid var(--gold);border-radius:14px;padding:5px 20px;box-shadow:0 0 22px #f5b82177;color:var(--gold2)}
-#bAmt.lose{border-color:#e2273a;box-shadow:none;color:#ffc2cb}
+@keyframes pop{0%{opacity:0;visibility:visible;transform:translate(-50%,-50%) scale(.82)}9%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}15%{transform:translate(-50%,-50%)}88%{opacity:1;transform:translate(-50%,-50%)}99%{visibility:visible}100%{opacity:0;visibility:hidden;transform:translate(-50%,-50%)}}
+#bTxt,#bAmt{position:relative;white-space:nowrap;text-align:center;font-style:italic;font-family:'Russo One';line-height:1}
+#bTxt{font-size:calc(var(--u,8px)*3*var(--fit,1));padding:0 .2em;background:linear-gradient(180deg,#fff6c4,#ffd34d 45%,#e09a10);-webkit-background-clip:text;background-clip:text;color:transparent}
+#bTxt.red{background-image:linear-gradient(180deg,#fff,#ff9c8a 45%,#ff4a60)}#bTxt.green{background-image:linear-gradient(180deg,#fff,#a8ffc0 45%,#38d56c)}
+#bAmt{font-size:calc(var(--u,8px)*1.9*var(--fit,1));color:#fff}#bAmt.red{color:#ffc2cb}
 #bAmt:empty{display:none}
 .over{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:20px 20px calc(env(safe-area-inset-bottom) + 24px);text-align:center}
 .ttl{font:clamp(34px,7vw,60px)/1 'Russo One';font-style:italic;padding:0 .2em;background:linear-gradient(180deg,#fff,#ffd34d 55%,#f5b821);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #5a3500)}
@@ -53,7 +55,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold2);outline-offs
 .sheet .big{min-width:0;width:100%;min-height:48px;font-size:20px}
 .note{font-size:11px;color:#8ea2d4;text-align:center}
 #tcfg{position:fixed;left:8px;top:6px;z-index:7;background:#e2273a;color:#fff;font:600 11px Oswald;letter-spacing:.05em;padding:2px 8px;border-radius:6px;display:none}
-@media (prefers-reduced-motion:reduce){#banner.on{animation-duration:.01s;opacity:1}}
+@media (prefers-reduced-motion:reduce){#banner.on{animation-timing-function:steps(1)}}
 
 /* A2B: the balance pops when won money lands in it */
 .a2b-hit{animation:a2bHit .5s cubic-bezier(.2,1.6,.4,1)}

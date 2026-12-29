@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ASF Lucky Dice</title>
 <meta name="claude:search" content="ASF Lucky Dice, an American Sports Fans free-play dice board game: throw two 3D dice (ivory with navy pips, red with gold pips) and a navy-and-gold helmet token hops that many tiles around a 24-tile board. Tiles pay Bonus Cash, card packs that open 3 to 5 collectible cards paying by rarity, mystery boxes, a trophy prize and ROLL AGAIN; sport tiles collect football, basketball, soccer, baseball and hockey for the ALL-STAR SET bonus; passing GO pays a lap bonus; doubles multiply the prize. Daily free rolls.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Russo+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../shared/shell.css?v=2">
+<link href="../../shared/fonts/fonts.css?v=1" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/shell.css?v=2612295">
 <style>
 #start{background:linear-gradient(180deg,#030b2400 40%,#030b24cc 72%,#030b24),url(../../shared/img/card_dice.jpg) 50% 40%/cover no-repeat,var(--n3)}
 #cv{touch-action:none}
 </style>
-<link rel="stylesheet" href="../../shared/stage.css?v=2">
+<link rel="stylesheet" href="../../shared/stage.css?v=2612295">
+<style>#stage #banner{top:55.5%;width:calc(var(--u)*33)}</style>
 </head>
 <body>
 <canvas id="led"></canvas>
@@ -54,9 +54,9 @@
   </div>
 </div>
 <script src="../../shared/mgart.js?v=1"></script>
-<script src="../../shared/stage.js?v=2"></script>
+<script src="../../shared/stage.js?v=2612295"></script>
 <script src="../../shared/sound.js?v=1"></script>
-<script src="../../shared/coins.js"></script>
+<script src="../../shared/coins.js?v=2612295"></script>
 <script src="math.js"></script>
 <script>
 {
@@ -70,7 +70,7 @@ const $=id=>document.getElementById(id);
 const cv=$('cv'),cx=cv.getContext('2d'),fx=$('fx'),fc=fx.getContext('2d');
 const img=s=>{const i=new Image();i.src='../../shared/img/'+s;return i};
 ASFStage.mount({title:'Lucky Dice',W,resize:()=>resize(),pad:['#act']});
-const logo=img('logo.png'),ARENA=img('mg/stage.jpg?v=1'),TURF=img('mg/field.jpg?v=1'),SYM=img('sym.webp'),BRD=img('board.webp');
+const logo=img('logo.png'),ARENA=img('mg/stage.jpg?v=1'),TURF=img('mg/field.jpg?v=1'),SYM=img('sym.webp?v=2'),BRD=img('board.webp');
 ASFCoins.load('../../shared/img/coin.webp');ASFStage.load('cyan','gold','green','red','purple','white');
 const money=c=>'$'+(c/100).toFixed(2),short=c=>c%100==0?'$'+c/100:'$'+(c/100).toFixed(2),today=()=>new Date().toISOString().slice(0,10),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
@@ -187,14 +187,14 @@ function landed(){
   else if(r.cents>0){S.won+=r.cents;const x=r.cents/100;
     const ttl={cash:'BONUS CASH',dice:'DICE BONUS',sport:r.sport>=0?DLM.SPORTS[r.sport].toUpperCase():'',box:'MYSTERY BOX',trophy:'TROPHY!'}[r.type]||'WIN';
     banner(dbl?'DOUBLES! '+ttl:ttl,(dbl?'×'+CFG.DOUBLES+' · ':'')+short(r.cents));play(x>=1||dbl?'coins':'kaching',.75);if(dbl||r.type=='trophy')play('sparkle',.7);
-    ASFCoins.spray(sx,sy,clamp(Math.round(5+x*10),5,34),{size:x>=1?1:.8});ASFCoins.a2b(sx,sy,r.cents,{target:ASFStage.wallet($('won')),delay:.3})}
+    ASFCoins.a2b(sx,sy,r.cents,{target:ASFStage.wallet($('won')),delay:.3})}
   if(r.again){S.rolls++;banner('ROLL AGAIN!','+1 free roll');play('sparkle',.7);play('chime',.6,1.2)}
   if(r.sport>=0){flies.push({s:r.sport,x:px,y:py-40,t0:t+.3,isNew:r.isNew||r.setWin>0})}
   if(r.setWin){wait=3200;setTimeout(()=>{S.won+=r.setWin;setFlash=t;banner('ALL-STAR SET!',short(r.setWin));play('impact',.9);play('coins',.85);
     const [cx2,cy2]=toScreen(W/2,TRY);ASFCoins.spray(cx2,cy2,40);ASFCoins.a2b(cx2,cy2-40,r.setWin,{target:ASFStage.wallet($('won')),big:true})},1500)}
   setTimeout(()=>{phase='idle';ui()},wait);ui();
 }
-function banner(txt,amt,red){const b=$('banner'),tx=$('bTxt'),am=$('bAmt');tx.textContent=txt;tx.className=red?'red':'';am.textContent=amt||'';am.className=red?'lose':'';b.classList.remove('on');void b.offsetWidth;b.classList.add('on')}
+function banner(txt,amt,red){ASFStage.say(txt,amt,red?'red':'gold')}
 
 /* ---------- drawing ---------- */
 const L=(()=>{const v=[-.35,-.5,.8],l=Math.hypot(...v);return v.map(x=>x/l)})(),V=[0,SA,CA];
@@ -270,7 +270,7 @@ function drawPack(c){
   }
   const tk=k-(F0+n*FD+.35);
   if(tk>0){if(!pk.paid){pk.paid=true;S.won+=pk.total;const x2=pk.total/100;play(x2>=1?'coins':'kaching',.8);
-      const [sx2,sy2]=toScreen(cx0,cy0+60);ASFCoins.spray(sx2,sy2,clamp(Math.round(8+x2*10),8,36));ASFCoins.a2b(sx2,sy2,pk.total,{target:ASFStage.wallet($('won')),delay:.2})}
+      const [sx2,sy2]=toScreen(cx0,cy0+60);ASFCoins.a2b(sx2,sy2,pk.total,{target:ASFStage.wallet($('won')),delay:.2})}
     c.globalAlpha=fade*clamp(tk*4,0,1);text(c,(pk.dbl?'DOUBLES ×'+CFG.DOUBLES+' · ':'')+'PACK TOTAL  '+short(pk.total),cx0,cy0+130,30,gold(c,cy0+115,cy0+145),'#061238')}
   c.restore();
 }
@@ -367,7 +367,7 @@ function draw(dt){
   for(let i=flies.length-1;i>=0;i--){const f=flies[i],u=(t-f.t0)/.8;if(u<0)continue;if(u>=1){flies.splice(i,1);play('chime',.6,1.3);continue}
     const sw=58,tx=SETX0+f.s*58,ty=TRY,e=1-Math.pow(1-u,2.5),x=f.x+(tx-f.x)*e,y=f.y+(ty-f.y)*e-Math.sin(u*Math.PI)*90;c.save();c.shadowColor='#ffd34d';c.shadowBlur=20;sprite(c,SYM,f.s,6,x,y,62-24*u);c.restore()}
   drawPack(c);
-  for(let i=floats.length-1;i>=0;i--){const f=floats[i],k=t-f.t0;if(k>1.6){floats.splice(i,1);continue}c.save();c.globalAlpha=clamp(1.6-k,0,1);text(c,f.txt,f.x,f.y-k*30,24,f.col,'#061238');c.restore()}
+  for(let i=floats.length-1;i>=0;i--){const f=floats[i],k=t-f.t0;if(k>1.6){floats.splice(i,1);continue}c.save();c.globalAlpha=clamp(1.6-k,0,1);ASFStage.tag(c,f.txt,f.x,f.y-k*24,18,f.col,'green');c.restore()}
 }
 function fxFrame(dt){fc.setTransform(dpr,0,0,dpr,0,0);fc.clearRect(0,0,innerWidth,innerHeight);ASFCoins.frame(fc,dt)}
 

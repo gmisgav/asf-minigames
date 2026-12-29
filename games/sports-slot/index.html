@@ -5,9 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ASF All-Stars Slot</title>
 <meta name="claude:search" content="ASF All-Stars, an American Sports Fans free-play video slot: 5 reels, 4 rows, 1024 ways with photoreal football helmet, basketball, soccer ball, baseball glove, hockey sticks, gold trophy, Scatter and ASF Wild symbols, a basketball star and a hockey star beside the reels, free spins with a growing multiplier, big win celebrations and ASF gold coin splashes. Daily free spins, Bonus Cash prizes, paytable.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Russo+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../shared/shell.css?v=2">
+<link href="../../shared/fonts/fonts.css?v=1" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/shell.css?v=2612295">
 <style>
 #start{background:linear-gradient(180deg,#030b2400 40%,#030b24cc 72%,#030b24),url(../../shared/img/card_slot.jpg) 50% 30%/cover no-repeat,var(--n3)}
 #act{min-width:clamp(140px,20vw,220px)}
@@ -15,13 +14,14 @@
 #autoB[aria-pressed=true]{border-color:var(--gold);color:var(--gold2)}
 #pt{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 #pt div{display:flex;align-items:center;gap:8px;background:#06143acc;border:2px solid #2a4a92;border-radius:12px;padding:4px 8px}
-#pt i{width:52px;height:52px;flex:none;background:url(../../shared/img/sym.webp) 0 0/312px 156px no-repeat}
+#pt i{width:52px;height:52px;flex:none;background:url(../../shared/img/sym.webp?v=2) 0 0/312px 156px no-repeat}
 #ptm{display:none;justify-content:center;background:#030b24cc}#ptm.on{display:flex}
 #pt span{font:600 13px Oswald;line-height:1.35;color:#cfe0ff}
 #pt b{color:var(--gold2);font-weight:600}
 .rules{font:14px/1.45 Oswald;color:#cfe0ff;margin:0}
 </style>
-<link rel="stylesheet" href="../../shared/stage.css?v=2">
+<link rel="stylesheet" href="../../shared/stage.css?v=2612295">
+<style>#stage #banner{top:81%}</style>
 </head>
 <body>
 <canvas id="led"></canvas>
@@ -72,19 +72,26 @@
   </div>
 </div>
 <script src="../../shared/mgart.js?v=1"></script>
-<script src="../../shared/stage.js?v=2"></script>
+<script src="../../shared/stage.js?v=2612295"></script>
 <script src="../../shared/sound.js?v=1"></script>
-<script src="../../shared/coins.js"></script>
-<script src="math.js"></script>
+<script src="../../shared/coins.js?v=2612295"></script>
+<script src="../../shared/cards.js?v=2612295"></script>
+<script src="../../shared/actor.js?v=2612295"></script>
+<script src="math.js?v=2"></script>
 <script>
 {
 const CFG=SLM.load(),STR=SLM.strips(CFG),W=1232,H=640;
-const CELL=126,CW=136,RW=CW*5,RH=CELL*4,RX=(1232-RW)/2,RY=67,SYMS=112;
+const CELL=126,CW=136,RW=CW*5,RH=CELL*4,RX=(1232-RW)/2,RY=67,SYMS=122;
 const $=id=>document.getElementById(id);
 const cv=$('cv'),cx=cv.getContext('2d'),fx=$('fx'),fc=fx.getContext('2d');
 const img=s=>{const i=new Image();i.src='../../shared/img/'+s;return i};
 ASFStage.mount({title:'All-Stars',W,resize:()=>resize(),pad:['#act','#auto']});
-const logo=img('logo.png'),SYM=img('sym.webp'),ARENA=img('mg/stage.jpg?v=1'),CAB=img('mg/cabinet.webp?v=1'),HOOP=img('hoop_star.webp'),PUCK=img('puck_star.webp');
+const logo=img('logo.png'),SYM=img('sym.webp?v=2'),ARENA=img('mg/stage.jpg?v=1'),CAB=img('mg/cabinet.webp?v=1');
+// the two stars: a still picture, a trick clip and a win clip each
+const star=(n,frame)=>ASFActor({still:'../../shared/img/'+n+'_star.webp',clips:{trick:'../../shared/img/'+n+'_trick.mp4?v=1',win:'../../shared/img/'+n+'_win.mp4?v=1'},frame});
+const HOOP=star('hoop',{w:400,h:928,x:203,y:911,H:768.8}),PUCK=star('puck',{w:608,h:880,x:273,y:863,H:768.8});
+// the hockey star's stick reaches over the steel frame, so he is drawn on his own canvas in front of it
+const front=document.createElement('canvas'),fcx=front.getContext('2d'),FX0=W-300,FW=375;front.id='front';front.style.cssText='position:absolute;pointer-events:none';$('frame').after(front);
 ASFCoins.load('../../shared/img/coin.webp');
 const money=c=>'$'+(c/100).toFixed(2),today=()=>new Date().toISOString().slice(0,10),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
@@ -108,6 +115,7 @@ const ICON={on:'<svg viewBox="0 0 24 24" fill="#ffd34d"><path d="M4 9h4l5-4v14l-
 function setMute(v){muted=v;try{localStorage.setItem('asf_mute',v?'1':'0')}catch(e){}if(master)master.gain.value=v?0:1;$('snd').innerHTML=(v?ICON.off:ICON.on)+(v?'OFF':'ON');$('snd').setAttribute('aria-pressed',v);$('snd').setAttribute('aria-label',v?'Sound off':'Sound on')}
 
 /* ---------- ui ---------- */
+let K=null;const STARX=36,STARY=34,STARR=31;
 function ui(){
   if(S.day!==today()){S.day=today();S.spins=CFG.SPINS}
   $('spins').textContent=inFS?`${fsTotal-fsLeft}/${fsTotal}`:S.spins;$('spinsL').textContent=inFS?'FREE SPINS':'SPINS LEFT';
@@ -115,18 +123,18 @@ function ui(){
   $('autoV').textContent=S.auto?'ON':'OFF';$('auto').setAttribute('aria-pressed',S.auto);
   const b=$('act');b.className=inFS?'fs':'';b.disabled=phase!='idle'&&phase!='spin';
   b.textContent=inFS?'FREE SPIN '+(fsTotal-fsLeft)+'/'+fsTotal:phase=='spin'?'STOP':'SPIN ›';
-  ASFStage.left('5 TROPHIES PAY',money(SLM.prize(CFG,CFG.PAY[5][2]*CFG.SCALE)).replace('.00',''));ASFStage.right(inFS?'MULTIPLIER':'LAST WIN',inFS?'×'+mult:lastWin?money(lastWin):'–');
+  ASFStage.left('5 TROPHIES PAY',money(SLM.prize(CFG,CFG.PAY[5][2]*CFG.SCALE)).replace('.00',''));
   try{localStorage.setItem('asf_slot',JSON.stringify(S))}catch(e){}
 }
 function paytable(){
   const row=i=>{const p=CFG.PAY[i],bx=-(i%6)*52,by=-Math.floor(i/6)*52;
     return `<div><i style="background-position:${bx}px ${by}px" aria-hidden="true"></i><span>${SLM.NAMES[i]}<br>${p.map((v,k)=>`${k+3}× <b>${money(SLM.prize(CFG,v*CFG.SCALE))}</b>`).join(' · ')}${i==SLM.SCAT?'<br>+ Free Spins':''}</span></div>`};
-  $('pt').innerHTML=[SLM.SCAT,5,0,1,2,3,4,6,7,8,9,10].map(row).join('')+`<div><i style="background-position:-260px -52px" aria-hidden="true"></i><span>ASF Wild<br>Reels 2–4, stands in for all but the Scatter</span></div>`;
+  $('pt').innerHTML=[SLM.SCAT,5,0,1,2,3,4,6,7,8,9,10].map(row).join('')+`<div><i style="background-position:-260px -52px" aria-hidden="true"></i><span>ASF Wild<br>Reels 2–4, stands in for all but the Scatter</span></div><div><i style="background:url(../../shared/img/card_star.webp?v=1) center/contain no-repeat" aria-hidden="true"></i><span>Card star<br>Collect <b>${CFG.CARDS}</b> to open a card pack</span></div>`;
 }
 
 /* ---------- layout ---------- */
 let scale=1,dpr=1;
-function resize(){({scale,dpr}=ASFStage.resize())}
+function resize(){({scale,dpr}=ASFStage.resize());const k=parseFloat(cv.style.width)/W;Object.assign(front.style,{left:parseFloat(cv.style.left)+FX0*k+'px',top:cv.style.top,width:FW*k+'px',height:cv.style.height});front.width=Math.round(FW*scale);front.height=cv.height}
 function toScreen(x,y){const r=cv.getBoundingClientRect();return [r.left+x*r.width/W,r.top+y*r.height/H]}
 
 /* ---------- spin ---------- */
@@ -141,7 +149,7 @@ function spin(){
   if(/fs/.test(location.hash)&&!inFS)for(let r=0;r<3;r++){const L=STR[r].length,k=STR[r].findIndex((v,i)=>STR[r][(i+1)%L]==SLM.SCAT);res[r].stop=k;res[r].col=[0,1,2,3].map(j=>STR[r][(k+j)%L])}
   if(/near/.test(location.hash)&&!inFS)for(let r=0;r<3;r++){const L=STR[r].length,k=r<2?STR[r].indexOf(SLM.SCAT):STR[r].findIndex((v,i)=>STR[r][(i-1+L)%L]==SLM.SCAT);res[r].stop=k;res[r].col=[0,1,2,3].map(j=>STR[r][(k+j)%L])}
   if(/big/.test(location.hash))for(let r=0;r<5;r++){const L=STR[r].length;let best=0,bi=0;for(let k=0;k<L;k++){const n=[0,1,2,3].filter(j=>[0,SLM.WILD].includes(STR[r][(k+j)%L])).length;if(n>best){best=n;bi=k}}res[r].stop=bi;res[r].col=[0,1,2,3].map(j=>STR[r][(bi+j)%L])}
-  grid=res.map(c=>c.col);ev=SLM.evaluate(CFG,grid);
+  grid=res.map(c=>c.col);ev=SLM.evaluate(CFG,grid);stars=SLM.stars(CFG,grid);if(/card/.test(location.hash))stars=grid.map((c,r)=>r<+(/card=(\d)/.exec(location.hash)||[0,2])[1]?c.findIndex(v=>v!=SLM.SCAT&&v!=SLM.WILD):-1);
   let scat=0,extra=0;slam=false;
   res.forEach((c,r)=>{const R=reels[r],L=STR[r].length;R.ant=scat>=2;if(R.ant)extra+=1.15;
     R.t0=t+r*.07;R.dur=.75+r*.2+extra;const laps=Math.round(R.dur*14);
@@ -162,16 +170,26 @@ function reelStop(r){
 function allStopped(){
   const m=inFS?mult:1;winCents=SLM.prize(CFG,ev.win*m);phase='show';showT=t;
   if(winCents>0){
-    lastWin=winCents;S.won+=winCents;if(inFS)fsWin+=winCents;
+    lastWin=winCents;S.won+=winCents;owed+=winCents;if(inFS)fsWin+=winCents;
     const x=winCents/CFG.BASE;
-    if(x>=10){big={tier:x>=50?'EPIC WIN':x>=25?'MEGA WIN':'BIG WIN',amt:winCents,t0:t+.6,dur:Math.min(6,2.6+x/25)};play('impact',.8);const [sx,sy]=toScreen(W/2,RY+RH/2);ASFCoins.a2b(sx,sy,winCents,{target:ASFStage.wallet($('won')),delay:.6+big.dur-.5,big:true})}
-    else{play(x>=3?'coins':'kaching',.7);const [sx,sy]=toScreen(W/2,RY+RH/2);ASFCoins.spray(sx,sy,clamp(Math.round(6+x*6),6,40),{size:x>=3?1:.75});const [bx,by]=toScreen(W/2,STY);ASFCoins.a2b(bx,by,winCents,{target:ASFStage.wallet($('won')),delay:.35})}
+    if(x>=10){big={tier:x>=50?'EPIC WIN':x>=25?'MEGA WIN':'BIG WIN',amt:winCents,t0:t+.6,dur:Math.min(6,2.6+x/25)};play('impact',.8)}
+    else{play('chime',.6);payAt=t+.5}
     cheer=t;
     if(inFS&&ev.win>0){setTimeout(()=>{mult+=CFG.MSTEP;multPop=t;ui();play('pop',.8,1.3);play('sparkle',.5)},900)}
   }
   if(ev.scat>=3){nextAt=1e9;const add=inFS?CFG.RETRIG:SLM.fsFor(CFG,ev.scat);setTimeout(()=>fsStart(add),winCents?1500:700)}
   else nextAt=t+(winCents?(big?big.dur+1.2:1.6):.45);
+  // CARD stars on the reels fly into the card pack bar
+  const got=stars.map((row,r)=>row<0?null:[...toScreen(RX+CW*(r+.5)+STARX,RY+CELL*(row+.5)+STARY),STARR*cv.getBoundingClientRect().width/W]).filter(Boolean);
+  if(got.length){K.collect(got,.1);stars=[-1,-1,-1,-1,-1];if(nextAt<1e8)nextAt=Math.max(nextAt,t+.5)}
   ui();
+}
+// the money leaves the winning symbols themselves, reel by reel
+let owed=0,payAt=null,payT=-9,stars=[-1,-1,-1,-1,-1];
+function payOut(){
+  const c=owed,cells=[...new Set(ev.lines.flatMap(l=>l.cells.map(([a,b])=>a*4+b)))].sort((a,b)=>a-b),x=c/CFG.BASE;owed=0;payAt=null;payT=t;if(!c)return;
+  const from=cells.map(k=>toScreen(RX+CW*(Math.floor(k/4)+.5),RY+CELL*(k%4+.5))),n=clamp(Math.round(Math.max(from.length,7)+x*2.5),7,36);let k=0;
+  ASFCoins.a2b(...toScreen(W/2,RY+RH/2),c,{target:ASFStage.wallet($('won')),from:from.length?from:null,n,gap:Math.min(.05,1/n),onHome:()=>play('pop',.24,1+(k++%8)*.06)});play(x>=3?'coins':'kaching',.6);
 }
 function fsStart(n){
   const first=!inFS;if(first){inFS=true;fsTotal=0;fsWin=0;mult=1}
@@ -183,8 +201,10 @@ function fsEnd(){
   banner('FREE SPINS WIN',money(fsWin));play('coins',.8);const [sx,sy]=toScreen(W/2,RY+RH/2);ASFCoins.spray(sx,sy,30);
   inFS=false;fsLeft=0;mult=1;nextAt=t+2.6;ui();
 }
-function banner(txt,amt,red){const b=$('banner'),tx=$('bTxt'),am=$('bAmt');tx.textContent=txt;tx.className=red?'red':'';am.textContent=amt||'';b.classList.remove('on');void b.offsetWidth;b.classList.add('on')}
+function banner(txt,amt,red){ASFStage.say(txt,amt,red?'red':'gold')}
 function step(){
+  if(payAt!=null&&t>=payAt)payOut();
+  if(phase=='show'&&t>=nextAt&&!big&&(K.busy()||K.pending())){if(K.pending()&&!ASFCoins.flying.length)K.open(S.auto||inFS);return}
   if(phase=='show'&&t>=nextAt&&!big){phase='idle';ui();
     if(inFS&&fsLeft<=0)fsEnd();
     else if(inFS||S.auto)setTimeout(()=>{if(phase=='idle'&&(inFS||S.auto))spin()},inFS?350:450)}
@@ -195,7 +215,7 @@ const parts=[];
 function burstAt(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*7,s=80+Math.random()*260;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,life:.5+Math.random()*.5,col,r:2+Math.random()*3})}}
 
 /* ---------- drawing ---------- */
-function symAt(c,s,x,y,sz,al=1){if(!SYM.naturalWidth)return;c.globalAlpha=al;if(s==10)sz*=1.2;c.drawImage(SYM,(s%6)*256,Math.floor(s/6)*256,256,256,x-sz/2,y-sz/2,sz,sz);c.globalAlpha=1}
+function symAt(c,s,x,y,sz,al=1){if(!SYM.naturalWidth)return;c.globalAlpha=al;c.drawImage(SYM,(s%6)*256,Math.floor(s/6)*256,256,256,x-sz/2,y-sz/2,sz,sz);c.globalAlpha=1}
 function rivet(c,x,y,r){const g=c.createRadialGradient(x-r*.35,y-r*.35,0,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.35,'#c8d2ea');g.addColorStop(1,'#4b5672');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.strokeStyle='#1b2442';c.lineWidth=1;c.stroke()}
 function chromeV(c,y0,y1){const g=c.createLinearGradient(0,y0,0,y1);[[0,'#f4f7ff'],[.25,'#7f8cab'],[.5,'#e8eeff'],[.75,'#5d6886'],[1,'#c9d3ec']].forEach(([o,k])=>g.addColorStop(o,k));return g}
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -209,12 +229,17 @@ function drawBack(c){
   c.save();c.globalCompositeOperation='lighter';for(let i=0;i<2;i++){const a=Math.sin(t*.4+i*2.2)*.35,x=i?W*.8:W*.2;c.save();c.translate(x,-30);c.rotate(a+(i?.25:-.25));
     const lg=c.createLinearGradient(0,0,0,700);lg.addColorStop(0,inFS?'rgba(255,211,77,.20)':'rgba(120,170,255,.14)');lg.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=lg;c.beginPath();c.moveTo(-14,0);c.lineTo(14,0);c.lineTo(130,700);c.lineTo(-130,700);c.fill();c.restore()}c.restore();
 }
-function athlete(c,im,cx,h,flip,ph){
-  if(!im.naturalWidth)return;const k=t-cheer,hop=k>=0&&k<1.1?Math.abs(Math.sin(k*Math.PI*2.6))*22*(1-k/1.1):0,br=1+Math.sin(t*2.1+ph)*.008;
-  const w=h*im.naturalWidth/im.naturalHeight,y=H+8-hop;
-  c.save();c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.ellipse(cx,H-4,w*.42,16,0,0,7);c.fill();
+function athlete(c,A,cx,h,ph){
+  const br=1+Math.sin(t*2.1+ph)*.005;c.save();c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.ellipse(cx,H-4,h*.15,14,0,0,7);c.fill();
   if(inFS){c.shadowColor='rgba(255,211,77,.8)';c.shadowBlur=26+Math.sin(t*5)*8}else{c.shadowColor='rgba(80,140,255,.5)';c.shadowBlur=18}
-  c.translate(cx,y);if(flip)c.scale(-1,1);c.scale(1,br);c.drawImage(im,-w/2,-h,w,h);c.restore();
+  c.translate(cx,H+8);c.scale(1,br);A.draw(c,0,0,h);c.restore();
+}
+// tricks: every few seconds one of the stars shows off, taking turns; both celebrate a win
+let trickAt=5,turn=0;
+function showOff(){
+  if(!started)return;
+  if(cheer>0){if(t-cheer<1.2&&winCents>=CFG.BASE*.5){if(!HOOP.busy())HOOP.play('win');if(!PUCK.busy())PUCK.play('win')}cheer=-9}
+  if(t>trickAt){const A=turn%2?PUCK:HOOP;if(!HOOP.busy()&&!PUCK.busy()&&A.play('trick')){turn++;trickAt=t+13+Math.random()*4}else trickAt=t+1.5}
 }
 // steel cabinet art, drawn over the reels; hole and badge positions come from the art
 const CA=MGART.cabinet,CKX=(RW+10)/CA.hole[2],CKY=(RH+8)/CA.hole[3],CBX=RX-5-CA.hole[0]*CKX,CBY=RY-4-CA.hole[1]*CKY,CBW=CA.size[0]*CKX,CBH=CA.size[1]*CKY,STY=(CBY+CA.stripTop*CKY+CBY+CBH)/2,BGY=CBY+CA.badgeBottom*CKY/2;
@@ -287,7 +312,8 @@ function drawReels(c,dt){
           const rg=c.createRadialGradient(x,y,0,x,y,CELL*.6);rg.addColorStop(0,`rgba(255,211,77,${.2+.25*blink})`);rg.addColorStop(1,'rgba(255,211,77,0)');c.fillStyle=rg;c.fillRect(x-CELL/2,y-CELL/2,CELL,CELL)}
         else if(isHit)al=.75;
         if(s==SLM.WILD&&!showing){const gg=c.createRadialGradient(x,y,0,x,y,CELL*.6);gg.addColorStop(0,`rgba(255,211,77,${.25+.15*Math.sin(t*4)})`);gg.addColorStop(1,'rgba(255,211,77,0)');c.fillStyle=gg;c.fillRect(x-CELL/2,y-CELL/2,CELL,CELL)}
-        symAt(c,s,x,y,sz,al)}}
+        symAt(c,s,x,y,sz,al)}
+      if(stars[r]>=0&&idx==(R.to+stars[r])%L&&Math.abs(R.pos-R.to)<5&&!(phase=='show'&&!R.stopped))K.star(c,x+STARX,y+STARY,STARR*(R.stopped?1+.08*Math.sin(t*7):1))}
   });
   c.restore();
   // win lines: every way of the shown win, symbol to symbol across the reels
@@ -316,36 +342,38 @@ function drawStrip(c){
 function drawBig(c,dt){
   if(!big)return;const k=t-big.t0;if(k<0)return;
   const D=big.dur,u=clamp(k/(D-1),0,1),amt=Math.round(big.amt*(1-Math.pow(1-u,2.2))),fade=k>D?clamp(1-(k-D)/.6,0,1):1;
-  if(fade<=0){big=null;nextAt=t+.4;return}
+  if(fade<=0){big=null;payAt=t+.15;if(nextAt<1e8)nextAt=t+1.5;return}
   c.save();c.globalAlpha=fade;c.fillStyle='rgba(2,6,22,.72)';c.fillRect(0,0,W,H);
   c.translate(W/2,H*.47);c.save();c.rotate(t*.4);for(let i=0;i<18;i++){c.rotate(Math.PI/9);const rg=c.createLinearGradient(0,0,0,-700);rg.addColorStop(0,'rgba(255,211,77,.35)');rg.addColorStop(1,'rgba(255,211,77,0)');c.fillStyle=rg;c.beginPath();c.moveTo(0,0);c.lineTo(-60,-700);c.lineTo(60,-700);c.fill()}c.restore();
   const pop=Math.min(1,k*3),sc=(.4+.6*backOut(pop))*(1+.03*Math.sin(t*6));c.scale(sc,sc);
   c.shadowColor='rgba(255,211,77,.9)';c.shadowBlur=40;text(c,big.tier,0,-60,big.tier=='EPIC WIN'?110:96,gold(c,-110,0),'#3a1f00');
   c.shadowBlur=26;text(c,money(amt),0,52,72,'#fff','#0a1430');c.restore();
-  if(k<D-.8&&Math.random()<dt*8){const [sx,sy]=toScreen(W/2+(Math.random()-.5)*300,H*.62);ASFCoins.spray(sx,sy,5,{target:Math.random()<.4?ASFStage.wallet($('won')):null})}
+  if(k<D-.8&&Math.random()<dt*8){const [sx,sy]=toScreen(W/2+(Math.random()-.5)*300,H*.62);ASFCoins.spray(sx,sy,5)}
 }
 function draw(dt){
   const c=cx;c.setTransform(scale,0,0,scale,0,0);
   drawBack(c);
   drawShade(c);drawReels(c,dt);drawFrame(c);drawStrip(c);
-  athlete(c,HOOP,120,540,false,0);athlete(c,PUCK,W-112,520,false,1.7);
+  athlete(c,HOOP,140,540,0);showOff();
+  // over the frame normally, under the dark layer of a big win
+  fcx.setTransform(1,0,0,1,0,0);fcx.clearRect(0,0,front.width,front.height);if(big)athlete(c,PUCK,W-128,510,1.7);else{fcx.setTransform(scale,0,0,scale,-FX0*scale,0);athlete(fcx,PUCK,W-128,510,1.7)}
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t>p.life){parts.splice(i,1);continue}p.vy+=300*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;c.globalAlpha=1-p.t/p.life;c.fillStyle=p.col;c.beginPath();c.arc(p.x,p.y,p.r,0,7);c.fill()}c.globalAlpha=1;
   drawBig(c,dt);
 }
-function fxFrame(dt){fc.setTransform(dpr,0,0,dpr,0,0);fc.clearRect(0,0,innerWidth,innerHeight);ASFCoins.frame(fc,dt)}
+function fxFrame(dt){fc.setTransform(dpr,0,0,dpr,0,0);fc.clearRect(0,0,innerWidth,innerHeight);ASFCoins.frame(fc,dt);K.frame(fc,dt)}
 
 /* ---------- loop ---------- */
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;fsGlow=Math.max(0,fsGlow-dt*.5);
-  {const tgt=S.won-ASFCoins.held;if(shown!==tgt){const d=tgt-shown;shown=Math.abs(d)<2?tgt:shown+Math.sign(d)*Math.max(1,Math.abs(d)*dt*5);$('won').textContent=money(Math.round(shown))}}
+  {const tgt=S.won-owed-ASFCoins.held;if(shown!==tgt){const d=tgt-shown;shown=Math.abs(d)<2?tgt:shown+Math.sign(d)*Math.max(1,Math.abs(d)*dt*5);$('won').textContent=money(Math.round(shown))}}
   draw(dt);step();
   ASFStage.tick({t,gold:inFS||!!big,flash:fsGlow||(phase=='show'&&winCents>0?.6:0)});
   fxFrame(dt);requestAnimationFrame(frame);
 }
 
 /* ---------- events ---------- */
-$('act').onclick=spin;cv.addEventListener('pointerdown',()=>{if(big&&t-big.t0>.5){big.t0=t-big.dur+.2;return}spin()});
+$('act').onclick=spin;cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;if(phase=='idle'&&started&&(x<230||x>W-240)){const A=x<230?HOOP:PUCK;if(!A.busy()){A.play('trick');trickAt=t+14}return}if(big&&t-big.t0>.5){big.t0=t-big.dur+.2;return}spin()});
 addEventListener('keydown',e=>{if(started&&(e.code=='Space'||e.code=='Enter')&&!$('menu').classList.contains('on')&&!$('ptm').classList.contains('on')){e.preventDefault();spin()}});
 $('auto').onclick=()=>{initAudio();S.auto=!S.auto;play('click',.6);ui();if(S.auto&&phase=='idle')spin()};
 $('snd').onclick=()=>{initAudio();setMute(!muted)};
@@ -360,6 +388,7 @@ function start(d){
   if(d&&d.S)Object.assign(S,d.S);
   if(!(S.won>=0))S.won=0;if(!(S.spins>=0))S.spins=CFG.SPINS;if(!S.day)S.day=today();S.auto=false;
   shown=S.won;$('won').textContent=money(S.won);$('tcfg').style.display=CFG.custom?'block':'none';
+  K=ASFCards({need:CFG.CARDS,state:()=>S,play,save:()=>{try{localStorage.setItem('asf_slot',JSON.stringify(S))}catch(e){}}});HOOP.load();PUCK.load();
   setMute((()=>{try{return localStorage.getItem('asf_mute')==='1'}catch(e){return false}})());paytable();resize();ui();requestAnimationFrame(frame);
 }
 window.claude?.hot?.snapshot?.(()=>({S}));

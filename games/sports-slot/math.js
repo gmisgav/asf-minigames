@@ -18,6 +18,8 @@
       MSTEP: 1,         // free-spin multiplier step after each win
       RETRIG: 5,        // extra free spins for 3+ trophies inside free spins
       MAXFS: 50,
+      CARDS: 5,         // CARD stars that fill the card pack bar (packs hold collectible cards, no cash, so RTP does not change)
+      CARDP: 0.09,      // chance per reel and spin that a CARD star rides on one of its symbols
     },
   };
   const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
@@ -47,6 +49,8 @@
     const scat = scatCells.length; if (scat >= 3) { const pay = cfg.PAY[M.SCAT][Math.min(5, scat) - 3] * cfg.SCALE; win += pay; lines.push({ s: M.SCAT, n: scat, ways: 1, pay, cells: scatCells }) }
     return { win, lines, scat, scatCells };
   };
+  // CARD stars of one spin: for each reel the row whose symbol carries a star, or -1 (never on a wild or scatter)
+  M.stars = (cfg, grid, rnd = Math.random) => grid.map(col => { if (rnd() >= cfg.CARDP) return -1; const r = col.map((v, i) => v == M.SCAT || v == M.WILD ? -1 : i).filter(i => i >= 0); return r.length ? r[Math.floor(rnd() * r.length)] : -1 });
   M.fsFor = (cfg, scat) => scat >= 3 ? cfg.FS[Math.min(5, scat) - 3] : 0;
   // play one base spin + any free spins it triggers; returns totals in x BASE
   M.play = (cfg, strips, rnd = Math.random) => {

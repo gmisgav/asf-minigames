@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ASFlingo · Back Office</title>
 <meta name="claude:search" content="Back office for the ASFlingo mini game: a drag-and-drop board designer (place extra balls, Bonus Cash, multipliers, coin pot, jackpot targets, card pack pieces and repel shapes such as triangles, bars, stars and domes; move, resize, rotate, recolour, mirror, undo, test drop), prize chute editor, saved layouts, a play link that opens the game with a layout on any device, and an RTP simulator that runs the real game physics.">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Russo+One&display=swap" rel="stylesheet">
+<link href="../../shared/fonts/fonts.css?v=1" rel="stylesheet">
 <link rel="stylesheet" href="../../shared/backoffice.css">
 <style>
 main{max-width:1440px}
@@ -100,7 +100,7 @@ main{max-width:1440px}
       <h2>Pot, jackpot &amp; card pack</h2>
       <div class="g3">
         <label>Pot start (stakes)<input data-c="POT.BASE"></label><label>Pot grows per ball<input data-c="POT.ADD"></label>
-        <label>Jackpot (stakes)<input data-c="JP"></label><label>Pieces per card pack<input data-c="CARDS"></label>
+        <label>Jackpot (stakes)<input data-c="JP"></label><label>Pieces per card pack<input data-c="CARDS"></label><label>Extra ball rest time (seconds)<input data-c="COOL"></label>
       </div>
       <p class="h" style="margin:8px 0 0">The jackpot opens when every Jackpot target on the board is lit in the same round, and pays when a ball lands in a JP chute.</p>
     </section>
@@ -138,7 +138,7 @@ main{max-width:1440px}
   </div>
 </main>
 <canvas id="ghost" width="180" height="180"></canvas>
-<script src="art.js?v=5"></script><script src="physics.js?v=5"></script><script src="config.js?v=7"></script><script src="rtp.js?v=5"></script><script src="draw.js?v=7"></script>
+<script src="art.js?v=5"></script><script src="physics.js?v=6"></script><script src="config.js?v=8"></script><script src="rtp.js?v=6"></script><script src="draw.js?v=8"></script>
 <script src="designer.js?v=6"></script>
 </body>
 </html>

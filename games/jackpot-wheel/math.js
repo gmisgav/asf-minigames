@@ -7,6 +7,8 @@
       SPINS: 5,                                    // free spins per player per day
       // the wheel, clockwise from the top: v = prize in cents, or a jackpot name; w = landing weight
       OUTER: [[50, 10], [200, 5], [25, 10], ['MINI', 2.4], [50, 10], [100, 8], [25, 10], ['MAJOR', .25], [50, 10], [500, 2], [25, 10], ['MINOR', 1], [50, 10], [100, 8], [25, 10], ['GRAND', .055]],
+      CARDS: 5,                                    // CARD stars that fill the card pack bar (collectible cards, no cash)
+      CSEG: [2, 5, 6, 10, 13, 14],                 // segments that also carry a CARD star (0 = the top one)
       JP: [500, 2000, 10000, 100000],              // MINI, MINOR, MAJOR, GRAND in cents
     },
     JPN: ['MINI', 'MINOR', 'MAJOR', 'GRAND'],

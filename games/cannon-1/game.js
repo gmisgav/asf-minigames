@@ -37,7 +37,7 @@ let offerOpen=false,boost=0,lastBump=0;const floats=[],sparks=[];
 ASFCoins.load('../../shared/img/coin.webp');
 const balls=[],coins=[],bills=[];
 let shownB=S.bonus,shownC=S.bal,t=0,recoil=0,flash=0,started=false,shake=0;
-const flying=()=>balls.filter(b=>!b.done).length;
+const flying=()=>balls.filter(b=>!b.done).length,shots=()=>balls.filter(b=>!b.done&&!b.kid).length;
 const goldNext=()=>S.mode=='golden'?S.left>0:S.left==1;
 const goldMode=()=>S.mode=='golden'||offerOpen||goldNext()||balls.some(b=>b.gold&&!b.done);
 // stake a ball pays on; a Golden Round costs GPRICE x stake per ball but pays on the plain stake
@@ -67,6 +67,9 @@ const ICON={on:'<svg viewBox="0 0 24 24" fill="none" stroke="#ffd34d" stroke-wid
 function setMute(m){muted=m;try{localStorage.setItem('asf_mute',m?'1':'0')}catch(e){}if(master)master.gain.value=m?0:1;$('snd').innerHTML=(m?ICON.off:ICON.on)+(m?'OFF':'ON');$('snd').setAttribute('aria-pressed',m);$('snd').setAttribute('aria-label',m?'Sound off':'Sound on')}
 setMute((()=>{try{return localStorage.getItem('asf_mute')==='1'}catch(e){return false}})());
 
+// the card pack bar; its count belongs to the round of each sport, so it follows S
+const K=ASFCards({get need(){return C.CARDS},state:()=>S,play:(n,v,r)=>play(n,v,r),save:()=>save()});
+
 /* ---------- ui ---------- */
 const money=c=>'$'+(c/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),short=D.short;
 function ui(){
@@ -78,7 +81,7 @@ function ui(){
   $('dots').innerHTML=n>10?'':Array.from({length:Math.min(n,10)},(_,i)=>`<i class="${golden||i==0?'g':S.sport}${i<S.left?'':' off'}"></i>`).join('');
   $('plL').textContent=HASJP?'JACKPOT':gold?'GOLD TOP PRIZE':'TOP PRIZE';$('plV').textContent=money(Math.round(f*(HASJP?C.JP:gold?GTOP:TOP)));
   const pips=(k,m,txt)=>(m<=8?Array.from({length:m},(_,i)=>`<i class="${i<k?'on':''}"></i>`).join(''):'')+`<b>${txt}</b>`;
-  if(HASCARD){$('prL').textContent='CARD PACK'+(S.packs?' · '+S.packs+' WON':'');$('prP').innerHTML=pips(S.cards,C.CARDS,S.cards+'/'+C.CARDS)}
+  if(HASCARD)K.ui();
   else{$('prL').textContent='LEVEL '+S.lvl;$('prP').innerHTML=pips(Math.floor(S.xp/(S.lvl*100)*5),5,S.xp+' XP')}
   $('info').classList.toggle('on',HASJP);$('info').classList.toggle('ready',jpReady());
   if(HASJP)$('inA').textContent=jpReady()?'ALL TARGETS LIT':S.lit.length+'/'+TARGETS.length+' TARGETS LIT';
@@ -113,7 +116,7 @@ function fire(){
   initAudio();
   if(offerOpen||nextSport)return;
   if(S.left<=0){if(!flying())openOffer();return}
-  if(flying()>=3)return;
+  if(shots()>=3||K.isOpen())return;
   const golden=S.mode=='golden',f=curFee();
   if(!golden&&S.free>0)S.free--;
   else if(!golden){
@@ -129,6 +132,7 @@ function fire(){
 }
 function checkLvl(){const need=S.lvl*100;if(S.xp>=need){S.xp-=need;S.lvl++;floatTxt(W/2,118,'LEVEL '+S.lvl,HX.gold);play('chime',.6);setTimeout(()=>play('sparkle',.5),250)}}
 function onPeg(p,v){p.f=1;const now=performance.now();if(now-lastTick>55&&v>80){lastTick=now;play('tick',.14+Math.min(.16,v/4000),PENTA[1+Math.floor(Math.random()*5)])}}
+const PL={[HX.gold]:'gold',[HX.green]:'green',[HX.purple]:'purple'};
 function floatTxt(x,y,txt,col){floats.push({x:Math.max(90,Math.min(W-90,x)),y:Math.max(100,y),txt,col,t0:t})}
 function spark(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.3,s=60+Math.random()*220;sparks.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.35+Math.random()*.3,t:0,col})}}
 function onItem(b,o,i,first){
@@ -136,23 +140,25 @@ function onItem(b,o,i,first){
   if(now-lastBump>60){lastBump=now;play('pop',bump?.7:.5,bump?.9+Math.random()*.2:1.25+Math.random()*.2);if(bump)play('impact',.18,1.5)}
   spark(b.x,b.y,HX[o.color],bump?10:5);
   if(!first||bump)return;
+  if(o.kind=='ball'&&o.rest>0){delete b.got[i];return}  // still resting: this ball may come back for it
   const top=o.y-o.r-14,[sx,sy]=toScreen(o.x,o.y);
   if(o.kind=='pot'||o.kind=='cash'){
     const win=Math.round(b.fee*(o.kind=='pot'?S.pot:o.v));if(o.kind=='pot')S.pot=POT.BASE;if(win>0){S.bonus+=win;S.xp+=5;
     coinsHome(sx,sy,win,o.kind=='pot'?8:5);spark(o.x,o.y,HX.gold,o.kind=='pot'?26:12);play(o.kind=='pot'?'kaching':'coins',.55)}
   }else if(o.kind=='ball'){
-    S.left+=o.v;if(S.mode!='golden')S.free+=o.v;floatTxt(o.x,top,'+'+o.v+(o.v==1?' BALL':' BALLS'),HX.green);play('chime',.6,1.1);setTimeout(()=>play('sparkle',.4),150);
+    // the ball splits in two right here, then the item rests before it can work again
+    const room=Math.min(o.v,24-balls.length);for(let q=0;q<room;q++)balls.push(Object.assign(B.split(b),{trail:[]}));o.rest=C.COOL;
+    floatTxt(o.x,top,'+'+o.v+(o.v==1?' BALL':' BALLS'),HX.green);spark(b.x,b.y,HX.green,26);play('chime',.6,1.1);play('pop',.6,1.3);setTimeout(()=>play('sparkle',.4),150);
   }else if(o.kind=='mult'){
     b.mul*=o.v;floatTxt(o.x,top,'×'+o.v+' PRIZE',HX.purple);play('sparkle',.6);play('chime',.4,1.3);
   }else if(o.kind=='target'){
     if(!S.lit.includes(i)){S.lit.push(i);const r=jpReady();floatTxt(o.x,top,r?'JACKPOT OPEN!':'TARGET LIT!',HX.green);spark(o.x,o.y,HX.green,24);play('lock',.7);play('chime',.6,1+.15*S.lit.length);if(r){play('sparkle',.7);shake=1}}
   }else if(o.kind=='card'){
-    S.cards++;floatTxt(o.x,top,'+1 CARD PIECE',HX.cyan);play('flutter',.6);play('chime',.35,1.4);
-    if(S.cards>=C.CARDS){S.cards=0;S.packs++;setTimeout(()=>{say('CARD PACK WON!');play('sparkle',.7);play('impact',.4)},350);const p=$('prI').getBoundingClientRect();burst(p.left+p.width/2,p.top+p.height/2,20,false)}
+    play('flutter',.5);K.collect([[sx,sy,o.r*cv.getBoundingClientRect().width/W]]);
   }
   checkLvl();ui();
 }
-function say(txt){$('bTxt').textContent=txt;const bn=$('banner');bn.classList.remove('on');void bn.offsetWidth;bn.classList.add('on')}
+function say(txt){ASFStage.say(txt)}
 // money goes home as coins, no amount popups
 function coinsHome(x,y,win,n){ASFCoins.fly(x,y,win,{target:$('bonus'),n,size:Math.max(8,innerWidth*.0095),spread:Math.max(16,innerWidth*.02),onHome:()=>{const now=performance.now();if(now-lastTick>80){lastTick=now;play('tick',.22,1.5+Math.random()*.5)}}})}
 const nudge=el=>{el.classList.remove('a2b-hit');void el.offsetWidth;el.classList.add('a2b-hit')};
@@ -185,7 +191,7 @@ function land(b){
   else if(S.bal+S.bonus<FEES[0]&&S.free<=0&&S.mode!='golden')setTimeout(()=>{if(!flying())$('out').style.display='flex'},1600);
 }
 function openOffer(){
-  if(offerOpen)return;offerOpen=true;S.mode='normal';S.lit=[];
+  if(offerOpen||K.busy()||K.pending())return void(offerOpen||setTimeout(()=>{if(S.left<=0&&!flying())openOffer()},600));offerOpen=true;S.mode='normal';S.lit=[];
   const f=FEES[S.fee],price=Math.round(f*GPRICE*GROUND);
   $('oTxt').textContent='Every chute just went up. Golden Round: '+GROUND+' gold balls, top prize '+short(Math.round(f*GTOP))+'.';
   $('buyG').textContent='GOLDEN ROUND · '+money(price);$('buyG').disabled=S.bal+S.bonus<price;
@@ -219,7 +225,7 @@ function fxFrame(dt){
     else{c.vy+=1400*dt;c.x+=c.vx*dt;c.y+=c.vy*dt}
     const al=c.home?1:Math.max(0,1-c.t/1.3);if(al<=0||c.y>innerHeight+30){coins.splice(i,1);continue}
     fc.globalAlpha=al;drawCoin(fc,c.x,c.y,c.r,Math.max(.15,Math.abs(Math.cos(c.spin))));fc.globalAlpha=1}
-  ASFCoins.frame(fc,dt);
+  ASFCoins.frame(fc,dt);K.frame(fc,dt);
 }
 
 /* ---------- drawing ---------- */
@@ -238,7 +244,7 @@ function draw(dt){
   const sh=shake>0?Math.sin(t*70)*5*shake:0;c.setTransform(scale,0,0,scale,sh*scale,0);
   const ax=B.cannonX(t);c.setLineDash([3,10]);c.strokeStyle='#ffe08a77';c.lineWidth=2.5;c.beginPath();c.moveTo(ax,B.CY+48);c.lineTo(ax,B.ROW_Y-14);c.stroke();c.setLineDash([]);
   for(const p of B.pegs){D.peg(c,p);if(p.f>0)p.f=Math.max(0,p.f-dt*2.2)}
-  let tn=0;B.ITEMS.forEach((o,i)=>{const lit=o.kind=='target'&&S.lit.includes(i);if(o.kind=='target')tn++;D.item(c,o,{t,money:v=>short(Math.round(curFee()*v)),pot:short(Math.round(curFee()*S.pot)),n:tn,lit});if(o.f>0)o.f=Math.max(0,o.f-dt*3)});
+  let tn=0;B.ITEMS.forEach((o,i)=>{const lit=o.kind=='target'&&S.lit.includes(i);if(o.kind=='target')tn++;D.item(c,o,{t,money:v=>short(Math.round(curFee()*v)),pot:short(Math.round(curFee()*S.pot)),n:tn,lit,rest:o.rest>0?o.rest/C.COOL:0});if(o.f>0)o.f=Math.max(0,o.f-dt*3)});
   const cs=Array.from({length:N},(_,k)=>chuteState(k));cs.forEach((q,k)=>D.chute(c,B,k,'back',q));
   for(const b of balls)trail(c,b);
   for(const b of balls){c.save();c.globalAlpha=b.fade??1;
@@ -259,13 +265,13 @@ function draw(dt){
   if(goldMode()){c.strokeStyle=`rgba(255,211,77,${.5+.3*Math.sin(t*7)})`;c.lineWidth=5;c.strokeRect(2,2,W-4,H-4)}
   if(swap>0){swap=Math.max(0,swap-dt*2.6);c.fillStyle=`rgba(3,11,36,${swap})`;c.fillRect(0,0,W,H)}
   for(let i=floats.length-1;i>=0;i--){const f=floats[i],age=t-f.t0;if(age>1.4){floats.splice(i,1);continue}
-    c.save();c.globalAlpha=Math.min(1,(1.4-age)*2);const sc=1+Math.max(0,.25-age)*1.4;c.translate(f.x,f.y-age*34);c.scale(sc,sc);D.txt(c,f.txt,0,0,23,f.col,{glow:f.col});c.restore()}
+    c.save();c.globalAlpha=Math.min(1,(1.4-age)*2);const sc=1+Math.max(0,.25-age)*1.4;c.translate(f.x,f.y-age*34);c.scale(sc,sc);ASFStage.tag(c,f.txt,0,0,19,f.col,PL[f.col]||'cyan');c.restore()}
 }
 
 /* ---------- loop ---------- */
 let last=performance.now(),acc=0;
 function step(dt){
-  t+=dt;acc+=dt;
+  t+=dt;acc+=dt;for(const o of B.ITEMS)if(o.rest>0&&(o.rest-=dt)<=0){o.rest=0;o.f=1;if(started)play('chime',.25,1.5)}
   {const tg=goldMode()?1:0;if(boost!==tg){const nb=tg>boost?Math.min(1,boost+dt/1.1):Math.max(0,boost-dt*3);if(tg>boost&&Math.floor(nb*12)!==Math.floor(boost*12))play('tick',.4,1+nb);boost=nb}}
   recoil=Math.max(0,recoil-dt*5);flash=Math.max(0,flash-dt*6);shake=Math.max(0,shake-dt*2);
   while(acc>=B.DT){for(const b of balls)if(B.step(b,onPeg,(o,i,f)=>{if(!b.done)onItem(b,o,i,f)})&&!b.done)land(b);acc-=B.DT}
@@ -274,8 +280,9 @@ function step(dt){
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);
   for(const k of ['bonus','bal']){const cur=k=='bonus'?shownB:shownC,tg=S[k]-(k=='bonus'?ASFCoins.held:0),d=tg-cur;if(d){const n=Math.abs(d)<2?tg:cur+Math.sign(d)*Math.max(1,Math.abs(d)*dt*6);if(k=='bonus')shownB=n;else shownC=n;$(k).textContent=money(Math.round(n))}}
-  if(nextSport&&!flying())switchSport();
-  $('fire').disabled=$('thumb').disabled=flying()>=3||!!nextSport;
+  if(nextSport&&!flying()&&!K.busy())switchSport();
+  if(started&&K.pending()&&!flying()&&!ASFCoins.flying.length&&!offerOpen)K.open();
+  $('fire').disabled=$('thumb').disabled=shots()>=3||!!nextSport;
   draw(dt);fxFrame(dt);requestAnimationFrame(frame);
 }
 
