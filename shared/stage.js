@@ -18,7 +18,7 @@ const S=window.ASFStage={
       el('div',{class:'p',id:'pr'},'<span class="ital" id="prL"></span><span id="prV"></span>'),$('bar'),$('banner'));
     $('title').style.setProperty('--ts',Math.min(3,25/o.title.length));
     for(const id of ['act','go','lanes'])if($(id)){$(id).dataset.plate='';st.append($(id))}
-    $('app')?.remove();$('led')?.remove();
+    document.fonts?.ready.then(()=>S.snug());$('app')?.remove();$('led')?.remove();
     document.body.append(thumb=el('button',{id:'thumb','aria-hidden':'true',tabindex:'-1'}),pad=el('div',{id:'pad'}));
     // phone, upright: big copies of the wallets and buttons under the stage
     const info=el('div',{class:'inf'});pad.append(info);
@@ -42,8 +42,10 @@ const S=window.ASFStage={
     memo={};return {scale:cv.width/O.W,dpr};
   },
   set(id,html){if(memo[id]!==html){memo[id]=html;$(id).innerHTML=html}},
-  left(l,v){S.set('plL',l);S.set('plV',v)},
-  right(l,v){S.set('prL',l);S.set('prV',v)},
+  left(l,v){S.set('plL',l);S.set('plV',v);S.snug()},
+  right(l,v){S.set('prL',l);S.set('prV',v);S.snug()},
+  // labels in the two top corners stay clear of the slanted frame: too long a text gets a smaller size (in u, so it follows the screen)
+  snug(){const u=$('stage').clientWidth/100;if(!u)return;for(const [id,max,fs] of [['plL',13.2,1.45],['plV',13,2.35],['prL',14,1.4]]){const x=$(id);if(!x)continue;x.style.fontSize='';const w=x.offsetWidth/u;if(w>max)x.style.fontSize=`calc(var(--u)*${(fs*max/w).toFixed(3)})`}},
   pips:(n,N)=>'<span class="pip">'+Array.from({length:N},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')+`<b>${n}/${N}</b></span>`,
   tick(o={}){
     glow.style.opacity=Math.max(o.gold?.55+.25*Math.sin((o.t||0)*5):0,o.flash||0).toFixed(2);

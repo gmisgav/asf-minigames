@@ -33,7 +33,7 @@ button{padding:0}
 #stage .coin{width:calc(var(--u)*2.4);height:calc(var(--u)*2.4)}
 #stage #auto,#stage #diff,#stage #sport{height:calc(var(--u)*4.1);border:calc(var(--u)*.12) solid #5168a3;border-radius:calc(var(--u)*.7);background:#040d2ce0;padding:0 calc(var(--u)*1);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:calc(var(--u)*.15);font:600 calc(var(--u)*1.05)/1.05 Oswald;letter-spacing:.04em;color:#dfe8ff;white-space:nowrap}
 #stage #auto b,#stage #diff b,#stage #sport b{font:italic calc(var(--u)*1.8)/1.05 'Russo One';color:var(--gold2);margin:0;padding:0}
-#stage #diff:disabled,#stage #sport:disabled{opacity:.45;cursor:default}
+#stage #diff:disabled,#stage #sport:disabled{opacity:.65;cursor:default}
 /* action button: the orange plate that is part of the frame */
 #stage [data-plate]{position:absolute;left:74.75%;top:91.05%;width:21.6%;height:7.05%;min-width:0;padding:0;margin:0;clip-path:polygon(8% 0,95% 0,100% 45%,95% 100%,3% 100%,0 70%)}
 #stage button[data-plate]{display:flex;align-items:center;justify-content:center;background:none;box-shadow:none;border-radius:0;color:#2a1500;font:italic calc(var(--u)*var(--fs,3.4)) 'Russo One';text-shadow:0 1px 0 #ffe9a0;white-space:nowrap;filter:none}

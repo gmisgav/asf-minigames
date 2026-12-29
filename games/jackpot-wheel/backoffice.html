@@ -32,12 +32,12 @@
         <label>MINOR ($)<input id="J1" inputmode="decimal"></label>
         <label>MAJOR ($)<input id="J2" inputmode="decimal"></label>
         <label>GRAND ($)<input id="J3" inputmode="decimal"></label>
-        <label>Card stars per pack<input id="CARDS" inputmode="numeric"></label>
+        <label>Card pieces per pack<input id="CARDS" inputmode="numeric"></label>
       </div>
     </section>
     <section class="card">
       <h2>Outer wheel</h2>
-      <p class="h">Clockwise from the top. Type a $ prize, or J for a jackpot spin. Weight sets how often the wheel stops there; the segments look equal on screen.</p>
+      <p class="h">Clockwise from the top. Type a $ prize, a jackpot name, or CARD1, CARD2 or CARD3 for a slice that adds that many pieces to the card pack bar. Weight sets how often the wheel stops there; the segments look equal on screen.</p>
       <div id="outer"></div>
     </section>
   </div>
@@ -62,25 +62,25 @@
     </section>
     <section class="card">
       <h2>Where each spin lands</h2>
-      <p class="h">Chance per spin of each outer segment (gold = JACKPOT spin).</p>
+      <p class="h">Chance per spin of each outer segment (gold = jackpot, purple = cards).</p>
       <svg id="segC" class="chart" viewBox="0 0 760 250" role="img" aria-label="Chance of each outer segment"></svg>
     </section>
   </div>
 </main>
 <script src="../../shared/bo.js"></script>
-<script src="math.js?v=2"></script>
+<script src="math.js?v=3"></script>
 <script>
 {
 const {$,pc,pc2,usd,oneIn,kpi}=BO;const CUR=JWM.load();
 function build(c){
-  $('outer').innerHTML=`<table class="dl"><thead><tr><th>#</th><th>Prize ($ or MINI / MINOR / MAJOR / GRAND)</th><th>Weight</th><th>Card star</th><th>Chance</th></tr></thead><tbody>`+c.OUTER.map((s,i)=>`<tr><td>${i+1}</td><td><input id="ov${i}" aria-label="Segment ${i+1} prize"></td><td><input id="ow${i}" inputmode="decimal" aria-label="Segment ${i+1} weight"></td><td><input type="checkbox" id="oc${i}" style="width:auto" aria-label="Segment ${i+1} has a card star"></td><td id="op${i}"></td></tr>`).join('')+'</tbody></table>';
+  $('outer').innerHTML=`<table class="dl"><thead><tr><th>#</th><th>Prize ($ or MINI / MINOR / MAJOR / GRAND / CARD1-3)</th><th>Weight</th><th>Chance</th></tr></thead><tbody>`+c.OUTER.map((s,i)=>`<tr><td>${i+1}</td><td><input id="ov${i}" aria-label="Segment ${i+1} prize"></td><td><input id="ow${i}" inputmode="decimal" aria-label="Segment ${i+1} weight"></td><td id="op${i}"></td></tr>`).join('')+'</tbody></table>';
 }
-function fill(c){$('SPINS').value=c.SPINS;c.JP.forEach((v,j)=>$('J'+j).value=(v/100).toFixed(2));c.OUTER.forEach(([v,w],i)=>{$('ov'+i).value=JWM.jpOf(v)>=0?v:(v/100).toFixed(2);$('ow'+i).value=w;$('oc'+i).checked=c.CSEG.includes(i)});$('CARDS').value=c.CARDS;exact()}
+function fill(c){$('SPINS').value=c.SPINS;c.JP.forEach((v,j)=>$('J'+j).value=(v/100).toFixed(2));c.OUTER.forEach(([v,w],i)=>{$('ov'+i).value=typeof v=='string'?v:(v/100).toFixed(2);$('ow'+i).value=w;});$('CARDS').value=c.CARDS;exact()}
 function read(){const r=BO.reader(),c=JSON.parse(JSON.stringify(JWM.DEFAULTS));
   c.SPINS=Math.round(r.num($('SPINS'),1,1000));c.JP=[0,1,2,3].map(j=>Math.round(r.num($('J'+j),.01,1e7)*100));
-  c.OUTER=c.OUTER.map((s,i)=>{const el=$('ov'+i),raw=el.value.trim().toUpperCase();let v;if(JWM.jpOf(raw)>=0){v=raw;el.classList.remove('bad')}else v=Math.round(r.num(el,0,1e6)*100);return [v,r.num($('ow'+i),0,1e6)]});
-  c.CARDS=Math.round(r.num($('CARDS'),1,20));c.CSEG=c.OUTER.map((_,i)=>i).filter(i=>$('oc'+i).checked);if(!c.OUTER.some(s=>s[1]>0))r.ok=false;return r.ok?c:null}
-const pack=c=>({SPINS:c.SPINS,JP:c.JP,OUTER:c.OUTER,CARDS:c.CARDS,CSEG:c.CSEG});
+  c.OUTER=c.OUTER.map((s,i)=>{const el=$('ov'+i),raw=el.value.trim().toUpperCase();let v;if(JWM.jpOf(raw)>=0||JWM.cardsOf(raw)){v=raw;el.classList.remove('bad')}else v=Math.round(r.num(el,0,1e6)*100);return [v,r.num($('ow'+i),0,1e6)]});
+  c.CARDS=Math.round(r.num($('CARDS'),1,20));if(!c.OUTER.some(s=>s[1]>0))r.ok=false;return r.ok?c:null}
+const pack=c=>({SPINS:c.SPINS,JP:c.JP,OUTER:c.OUTER,CARDS:c.CARDS});
 function exact(sim){
   const c=read();if(!c){$('status').textContent='Fix the fields marked in red first.';return}const s=JWM.stats(c),to=c.OUTER.reduce((a,x)=>a+x[1],0);
   c.OUTER.forEach((x,i)=>$('op'+i).textContent=pc2(x[1]/to));
@@ -89,10 +89,10 @@ function exact(sim){
     kpi('Cost per player per day',usd(s.ev*c.SPINS),c.SPINS+' free spins, if all are played'),
     kpi('Any jackpot',oneIn(s.pJ),pc2(s.pJ)+' of spins'),
     ...[3,2,1,0].map(j=>kpi(JWM.JPN[j]+' · '+usd(c.JP[j]),oneIn(s.pjp[j]),pc2(s.pjp[j])+' of spins','',sim?'simulated '+oneIn(sim.jp[j]):'')),
-    kpi('Card star',oneIn(c.CSEG.reduce((a,i)=>a+c.OUTER[i][1],0)/to),'a pack about every '+Math.round(c.CARDS/Math.max(1e-9,c.CSEG.reduce((a,i)=>a+c.OUTER[i][1],0)/to))+' spins'),
+    kpi('Card slices',s.pCard?oneIn(s.pCard):'none',s.pieces?'a pack about every '+Math.round(c.CARDS/s.pieces)+' spins':''),
     kpi('Share paid by jackpots',pc(s.jpv/s.ev),'of all value'),
   ].join('');
-  BO.bars($('segC'),c.OUTER.map(x=>JWM.jpOf(x[0])>=0?x[0]:'$'+(x[0]/100)),c.OUTER.map(x=>x[1]/to),{fmt:pc,color:i=>JWM.jpOf(c.OUTER[i][0])>=0?'#ffd34d':'#4aa3ff'});
+  BO.bars($('segC'),c.OUTER.map(x=>typeof x[0]=='string'?x[0]:'$'+(x[0]/100)),c.OUTER.map(x=>x[1]/to),{fmt:pc,color:i=>JWM.jpOf(c.OUTER[i][0])>=0?'#ffd34d':JWM.cardsOf(c.OUTER[i][0])?'#a45cff':'#4aa3ff'});
 }
 document.addEventListener('input',()=>exact());document.addEventListener('change',()=>exact());
 let running=false;

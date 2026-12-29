@@ -6,16 +6,16 @@
 <title>Touchdown Run</title>
 <meta name="claude:search" content="Touchdown Run, an American Sports Fans (ASF) landscape mini game: a ball carrier crosses a football field yard line by yard line toward the end zone while defenders sprint across the field. Free play with daily runs, no bet: every yard line shows a Bonus Cash prize; cash out any time or get tackled and lose the run. Four difficulty levels, touchdown pays the top prize. ASF chrome frame, Go and Cash Out buttons, practice money.">
 <link href="../../shared/fonts/fonts.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="../../shared/shell.css?v=2612295">
+<link rel="stylesheet" href="../../shared/shell.css?v=2612297">
 <style>
-#start{background:linear-gradient(180deg,#030b2400 40%,#030b24cc 72%,#030b24),url(../../shared/img/card_football.jpg) 50% 30%/cover no-repeat,var(--n3)}
+#start{background:linear-gradient(180deg,#030b2400 40%,#030b24cc 72%,#030b24),url(../../shared/img/actors/foot_idle.webp) 50% 4vh/auto 92% no-repeat,url(../../shared/img/stadium.jpg) 20% 60%/cover no-repeat,var(--n3)}
 #diffs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 #diffs button{border:2px solid #2a4a92;border-radius:10px;background:#06143acc;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px}
 #diffs button b{font:14px 'Russo One';font-style:italic}
 #diffs button small{font:600 11px Oswald;color:#cfe0ff}
 #diffs button[aria-pressed=true]{background:#1b2a5a;border-color:currentColor}
 </style>
-<link rel="stylesheet" href="../../shared/stage.css?v=2612295">
+<link rel="stylesheet" href="../../shared/stage.css?v=2612297">
 </head>
 <body>
 <canvas id="led"></canvas>
@@ -59,11 +59,11 @@
   </div>
 </div>
 <script src="../../shared/mgart.js?v=1"></script>
-<script src="../../shared/stage.js?v=2612295"></script>
+<script src="../../shared/stage.js?v=2612297"></script>
 <script src="../../shared/players.js"></script>
 <script src="../../shared/sprites.js"></script>
 <script src="../../shared/sound.js?v=1"></script>
-<script src="../../shared/coins.js?v=2612295"></script>
+<script src="../../shared/coins.js?v=2612297"></script>
 <script src="math.js"></script>
 <script>
 {
@@ -263,7 +263,7 @@ function draw(dt){
     c.save();c.translate(ex,RY+8);c.textAlign='center';c.textBaseline='middle';
     const pulse=1+(next?.07:.03)*Math.sin(t*(next?6:3));c.scale(pulse,pulse);
     c.font='italic 24px "Russo One"';c.fillStyle='#fff';c.fillText('TD',0,-29);c.font='600 13px Oswald';c.fillStyle='#ffe9b0';c.fillText('PRIZE',0,-5);
-    let fs=40;c.font=`italic ${fs}px "Russo One"`;while(c.measureText(td).width>GL-36&&fs>9){fs--;c.font=`italic ${fs}px "Russo One"`}
+    let fs=40;c.font=`italic ${fs}px "Russo One"`;while(c.measureText(td).width>GL-46&&fs>9){fs--;c.font=`italic ${fs}px "Russo One"`}
     c.shadowColor='#ffb52e';c.shadowBlur=next||done?16:0;c.lineWidth=3;c.lineJoin='round';c.strokeStyle='#3a2400';c.strokeText(td,0,24);
     const g=c.createLinearGradient(0,14,0,34);g.addColorStop(0,'#fff6c4');g.addColorStop(.5,'#ffd34d');g.addColorStop(1,'#e09a10');c.fillStyle=g;c.fillText(td,0,24);c.restore();
   }

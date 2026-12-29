@@ -214,7 +214,7 @@ function drawLadder(c){
     if(done){c.font='italic 20px "Russo One"';c.fillStyle='#a8ffc0';c.fillText('+'+short(got[k-1]),x0+w-20,y+1)}
     else if(next){c.font='600 14px Oswald';c.fillStyle='#ffe07a';c.fillText('PICK A LANE',x0+w-20,y+1)}
     else if(lost&&k==failK){c.font='700 13px Oswald';c.fillStyle='#ffc2cb';c.fillText(SP[P()].stop,x0+w-20,y+1)}
-    else{c.font='italic 18px "Russo One"';c.fillStyle='rgba(255,255,255,.35)';c.fillText('?',x0+w-20,y+1)}
+    else{c.font='italic 18px "Russo One"';c.fillStyle='#a9bce8';c.fillText('?',x0+w-20,y+1)}
     c.restore()}
   c.font='600 13px Oswald';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#9fd8ff';c.fillText('BIGGER AMOUNT = RISKIER',x0+w/2,y1-(STEPS-1)*rh-rh/2-13);
 }
@@ -288,10 +288,10 @@ function draw(dt){
   // soccer shot: the ball flies into the goal
   if(a&&a.kind=='finish'&&P()=='sc'&&u>.3){const v=ease((u-.3)/.45),sp=SP.sc,vy=sp.vy*H+8;const bx=W/2+20+(0-20)*v,by=AY-30+(vy-(AY-30))*v-Math.sin(v*Math.PI)*120;ball(c,bx,by,22*(1-.75*v),t*14)}
   if(a&&a.kind=='finish'&&u>.6){const vy=SP[P()].vy*H,fl=clamp(1-(u-.6)/.4,0,1);c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(W/2,vy,0,W/2,vy,220);g.addColorStop(0,`rgba(255,226,122,${.8*fl})`);g.addColorStop(1,'rgba(255,226,122,0)');c.fillStyle=g;c.fillRect(0,0,W,H);c.restore()}
-  if(phase=='choose'){const txt=(S.run.k?'POT ':'STARTING POT ')+short(pot())+'  ·  PICK A LANE';if(!$('banner').classList.contains('on'))ASFStage.tag(c,txt,W/2,DY-DH-34,21,'#fff','cyan')}
+  if(phase=='choose'){const txt=(S.run.k?'POT ':'STARTING POT ')+short(pot())+'  ·  PICK A LANE';if(!$('banner').classList.contains('on'))ASFStage.tag(c,txt,W/2,DY-DH-58,21,'#fff','cyan')}
   if(phase=='end'&&reveal&&reveal.why=='fail'){c.save();c.globalAlpha=.18;c.fillStyle='#e2273a';c.fillRect(0,0,W,H);c.restore()}
   drawReveal(c);
-  if(phase=='idle'||phase=='end'&&!reveal){text(c,'PRESS PLAY',W/2,H*.36,40,gold(c,H*.36-20,H*.36+20))}
+  if(phase=='idle'||phase=='end'&&!reveal){ASFStage.tag(c,'PRESS PLAY',W/2,H*.13,30,'#ffd34d','gold')}
   for(let i=floats.length-1;i>=0;i--){const f=floats[i],age=t-f.t0;if(age<0)continue;if(age>1.2){floats.splice(i,1);continue}
     c.save();c.globalAlpha=Math.min(1,(1.2-age)*2.5);c.translate(f.x,f.y-age*50);const s=1+.25*Math.max(0,.2-age)/.2;c.scale(s,s);text(c,f.txt,0,0,f.size||26,f.col);c.restore()}
 }

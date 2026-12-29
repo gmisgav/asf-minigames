@@ -14,19 +14,19 @@ main{max-width:720px;margin:0 auto;display:flex;flex-direction:column;align-item
 img.logo{width:min(60vw,260px)}
 h1{margin:0;font:clamp(36px,9vw,52px)/1.05 'Russo One';font-style:italic;padding:0 .2em;background:linear-gradient(180deg,#fff,#ffd34d 55%,#f5b821);-webkit-background-clip:text;background-clip:text;color:transparent}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;width:100%}
-div.card{display:block;color:#fff;border:3px solid #f5b821;border-radius:18px;overflow:hidden;background:#0a2462;box-shadow:0 0 24px #f5b82155}
+div.card{display:flex;flex-direction:column;color:#fff;border:3px solid #f5b821;border-radius:18px;overflow:hidden;background:#0a2462;box-shadow:0 0 24px #f5b82155}
 a:focus-visible{outline:3px solid #ffd34d;outline-offset:3px}
 .art{display:block}
-.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.acts{display:flex;gap:8px;align-items:center;margin-top:auto}
 .btn{text-decoration:none}
-.bo{display:inline-block;text-decoration:none;color:#cfe0ff;border:2px solid #2f7bff;border-radius:12px;padding:6px 14px;font:600 15px Oswald;letter-spacing:.04em;background:#071a4a}
+.bo{display:inline-block;text-decoration:none;color:#cfe0ff;border:2px solid #2f7bff;border-radius:12px;padding:7px 9px;font:600 13px/1.2 Oswald;letter-spacing:.03em;white-space:nowrap;background:#071a4a}
 .bo:hover{background:#0d2a72}
 .art{aspect-ratio:4/3;background:url(shared/img/splash.jpg) 50% 25%/cover;position:relative}
 .art span{position:absolute;left:10px;top:10px;background:#f5b821;color:#1a1300;font:12px 'Russo One';padding:3px 8px;border-radius:6px}
-.info{padding:12px 14px}
-.info b{display:block;font:24px 'Russo One';font-style:italic;color:#ffd34d}
+.info{padding:12px 14px 14px;flex:1;display:flex;flex-direction:column}
+.info b{display:block;white-space:nowrap;font:19px/1.2 'Russo One';font-style:italic;color:#ffd34d}
 .info p{margin:4px 0 12px;color:#cfe0ff;font-size:15px}
-.btn{display:inline-block;background:linear-gradient(180deg,#ffe27a,#f5b821 55%,#d68f0a);color:#1a1300;font:18px 'Russo One';font-style:italic;padding:8px 18px;border-radius:12px;box-shadow:0 3px 0 #8a5a00}
+.btn{display:inline-block;background:linear-gradient(180deg,#ffe27a,#f5b821 55%,#d68f0a);color:#1a1300;font:17px/1.2 'Russo One';font-style:italic;white-space:nowrap;padding:8px 14px;border-radius:12px;box-shadow:0 3px 0 #8a5a00}
 .soon{color:#8ea2d4;font-size:14px}
 #snd{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:14px;z-index:5;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;border-radius:22px;border:2px solid #f5b821;background:#071a4acc;color:#fff;font:600 15px Oswald;letter-spacing:.04em;cursor:pointer}
 #snd svg{width:22px;height:22px}
@@ -40,39 +40,39 @@ a:focus-visible{outline:3px solid #ffd34d;outline-offset:3px}
   <h1>MINI GAMES</h1>
   <div class="grid">
     <div class="card">
-      <a class="art" href="games/cannon-1/index.html?v=2612295" aria-label="Play ASFlingo"><span>NEW</span></a>
+      <a class="art" href="games/cannon-1/index.html?v=2612297" aria-label="Play ASFlingo"><span>NEW</span></a>
       <div class="info"><b>ASFLINGO</b><p>Basketball, football and soccer each have their own board. Time the cannon, hit the prizes, bounce off the bumpers and land in a Bonus Cash chute. Run out of balls and unlock a Golden Round.</p>
-        <div class="acts"><a class="btn" href="games/cannon-1/index.html?v=2612295">PLAY ›</a><a class="bo" href="games/cannon-1/backoffice.html?v=7">BACK OFFICE</a></div></div>
+        <div class="acts"><a class="btn" href="games/cannon-1/index.html?v=2612297">PLAY ›</a><a class="bo" href="games/cannon-1/backoffice.html?v=7">BACK OFFICE</a></div></div>
     </div>
     <div class="card">
-      <a class="art" href="games/breakaway/index.html?v=2612295" aria-label="Play Breakaway" style="background-image:url(shared/img/card_break.jpg);background-position:50% 25%"><span>NEW</span></a>
+      <a class="art" href="games/breakaway/index.html?v=2612297" aria-label="Play Breakaway" style="background-image:url(shared/img/card_break.jpg);background-position:50% 25%"><span>NEW</span></a>
       <div class="info"><b>BREAKAWAY</b><p>Free play, basketball or soccer. Pick LEFT, MIDDLE or RIGHT to beat each defender and grow your Bonus Cash. Take it any time, or beat all six for the dunk or the goal. After every run, see which lanes were open.</p>
-        <div class="acts"><a class="btn" href="games/breakaway/index.html?v=2612295">PLAY ›</a><a class="bo" href="games/breakaway/backoffice.html">BACK OFFICE</a></div></div>
+        <div class="acts"><a class="btn" href="games/breakaway/index.html?v=2612297">PLAY ›</a><a class="bo" href="games/breakaway/backoffice.html">BACK OFFICE</a></div></div>
     </div>
     <div class="card">
-      <a class="art" href="games/touchdown-run/index.html?v=2612295" aria-label="Play Touchdown Run" style="background-image:url(shared/img/card_football.jpg);background-position:50% 20%"><span>NEW</span></a>
+      <a class="art" href="games/touchdown-run/index.html?v=2612297" aria-label="Play Touchdown Run" style="background-image:url(shared/img/card_football.jpg);background-position:50% 20%"><span>NEW</span></a>
       <div class="info"><b>TOUCHDOWN RUN</b><p>Free play. Run the ball line by line down the field. Every line shows a bigger Bonus Cash prize. Take it before a defender tackles you, or go all the way for the touchdown.</p>
-        <div class="acts"><a class="btn" href="games/touchdown-run/index.html?v=2612295">PLAY ›</a><a class="bo" href="games/touchdown-run/backoffice.html">BACK OFFICE</a></div></div>
+        <div class="acts"><a class="btn" href="games/touchdown-run/index.html?v=2612297">PLAY ›</a><a class="bo" href="games/touchdown-run/backoffice.html">BACK OFFICE</a></div></div>
     </div>
     <div class="card">
-      <a class="art" href="games/big-kick/index.html?v=2612295" aria-label="Play Big Kick" style="background-image:url(shared/img/card_bigkick.jpg);background-position:50% 50%"><span>NEW</span></a>
+      <a class="art" href="games/big-kick/index.html?v=2612297" aria-label="Play Big Kick" style="background-image:url(shared/img/card_kick2.jpg);background-position:50% 50%"><span>NEW</span></a>
       <div class="info"><b>BIG KICK</b><p>Free play crash game. Boot the ball as far as it goes while the prize keeps growing. Press STOP before it explodes!</p>
-        <div class="acts"><a class="btn" href="games/big-kick/index.html?v=2612295">PLAY ›</a><a class="bo" href="games/big-kick/backoffice.html">BACK OFFICE</a></div></div>
+        <div class="acts"><a class="btn" href="games/big-kick/index.html?v=2612297">PLAY ›</a><a class="bo" href="games/big-kick/backoffice.html">BACK OFFICE</a></div></div>
     </div>
     <div class="card">
-      <a class="art" href="games/sports-slot/index.html?v=2612295" aria-label="Play All-Stars Slot" style="background-image:url(shared/img/card_slot.jpg);background-position:50% 50%"><span>NEW</span></a>
-      <div class="info"><b>ALL-STARS SLOT</b><p>5 reels, 1024 ways of football, basketball, soccer, baseball and hockey. 3 trophies start Free Spins with a growing multiplier.</p>
-        <div class="acts"><a class="btn" href="games/sports-slot/index.html?v=2612295">PLAY ›</a><a class="bo" href="games/sports-slot/backoffice.html">BACK OFFICE</a></div></div>
+      <a class="art" href="games/sports-slot/index.html?v=2612297" aria-label="Play All-Stars Slot" style="background-image:url(shared/img/card_slot.jpg);background-position:50% 50%"><span>NEW</span></a>
+      <div class="info"><b>ALL-STARS SLOT</b><p>5 reels, 1024 ways of football, basketball, soccer, baseball and hockey. 3 scatters start Free Spins with a growing multiplier.</p>
+        <div class="acts"><a class="btn" href="games/sports-slot/index.html?v=2612297">PLAY ›</a><a class="bo" href="games/sports-slot/backoffice.html">BACK OFFICE</a></div></div>
     </div>
     <div class="card">
-      <a class="art" href="games/jackpot-wheel/index.html?v=2612295" aria-label="Play Jackpot Wheel" style="background-image:url(shared/img/card_wheel.jpg);background-position:50% 50%"><span>NEW</span></a>
-      <div class="info"><b>JACKPOT WHEEL</b><p>Spin the gold ASF wheel for Bonus Cash. Hit JACKPOT to spin for the MINI, MINOR, MAJOR or the GRAND.</p>
-        <div class="acts"><a class="btn" href="games/jackpot-wheel/index.html?v=2612295">PLAY ›</a><a class="bo" href="games/jackpot-wheel/backoffice.html">BACK OFFICE</a></div></div>
+      <a class="art" href="games/jackpot-wheel/index.html?v=2612297" aria-label="Play Jackpot Wheel" style="background-image:url(shared/img/card_wheel2.jpg);background-position:50% 50%"><span>NEW</span></a>
+      <div class="info"><b>JACKPOT WHEEL</b><p>Free play. Spin the big ASF wheel for Bonus Cash, pieces of a card pack, or a jackpot: MINI, MINOR, MAJOR or the GRAND.</p>
+        <div class="acts"><a class="btn" href="games/jackpot-wheel/index.html?v=2612297">PLAY ›</a><a class="bo" href="games/jackpot-wheel/backoffice.html">BACK OFFICE</a></div></div>
     </div>
     <div class="card">
-      <a class="art" href="games/lucky-dice/index.html?v=2612295" aria-label="Play Lucky Dice" style="background-image:url(shared/img/card_dice.jpg);background-position:50% 50%"><span>NEW</span></a>
+      <a class="art" href="games/lucky-dice/index.html?v=2612297" aria-label="Play Lucky Dice" style="background-image:url(shared/img/card_dice.jpg);background-position:50% 50%"><span>NEW</span></a>
       <div class="info"><b>LUCKY DICE</b><p>Roll the 3D dice and race your helmet around a board of prizes. Pass GO, open mystery boxes and collect all 5 sports for the ALL-STAR SET.</p>
-        <div class="acts"><a class="btn" href="games/lucky-dice/index.html?v=2612295">PLAY ›</a><a class="bo" href="games/lucky-dice/backoffice.html">BACK OFFICE</a></div></div>
+        <div class="acts"><a class="btn" href="games/lucky-dice/index.html?v=2612297">PLAY ›</a><a class="bo" href="games/lucky-dice/backoffice.html">BACK OFFICE</a></div></div>
     </div>
   </div>
   <div class="soon">More ASF mini games coming.</div>

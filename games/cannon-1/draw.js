@@ -9,7 +9,7 @@
   const F = (px, f = 'Russo One') => `${px}px "${f}"`;
   function txt(c, s, x, y, px, col, o = {}) {
     c.font = o.font === 'o' ? `600 ${px}px Oswald` : F(px); if (o.max) { const w = c.measureText(s).width; if (w > o.max) { px *= o.max / w; c.font = o.font === 'o' ? `600 ${px}px Oswald` : F(px) } }
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = Math.max(2, px * .16); c.strokeStyle = 'rgba(2,8,28,.85)'; c.strokeText(s, x, y);
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic'; { const m = c.measureText(s), h = c.measureText('0'); x += (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2; y += (h.actualBoundingBoxAscent - h.actualBoundingBoxDescent) / 2 } c.lineJoin = 'round'; c.lineWidth = Math.max(2, px * .16); c.strokeStyle = 'rgba(2,8,28,.85)'; c.strokeText(s, x, y);
     if (o.glow) { c.shadowColor = o.glow; c.shadowBlur = 10 } c.fillStyle = col; c.fillText(s, x, y); c.shadowBlur = 0;
   }
   D.txt = txt;
@@ -60,7 +60,8 @@
         // three centred rows, all well inside the neon ring
         txt(c, 'COIN POT', 0, -u * .4, u * .2, HEX.gold, { font: 'o', max: u * .85 }); txt(c, q.pot || '', 0, -u * .02, u * .42, '#fff', { max: u * 1.18 });
         if (ok(img.coin)) for (const [x, y, s] of [[-.23, .4, .22], [.23, .4, .22], [0, .4, .28]]) c.drawImage(img.coin, (x - s / 2) * u, (y - s / 2) * u, s * u, s * u)
-      } else if (o.kind == 'target') { c.font = `italic ${u}px "Russo One"`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = u * .12; c.strokeStyle = 'rgba(2,8,28,.9)'; c.strokeText(q.n || '', -u * .04, u * .04); c.fillStyle = q.lit ? '#d8ffe2' : '#ffe9a8'; c.shadowColor = hx; c.shadowBlur = 14; c.fillText(q.n || '', -u * .04, u * .04); c.shadowBlur = 0 }
+      } else if (o.kind == 'target') { const n = String(q.n || ''), z = u * .92; c.font = `${z}px "Russo One"`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; const m = c.measureText(n), x = (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, y = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+        c.lineWidth = z * .14; c.strokeStyle = 'rgba(2,8,28,.9)'; c.strokeText(n, x, y); const g = c.createLinearGradient(0, -z * .36, 0, z * .36); g.addColorStop(0, q.lit ? '#f2fff5' : '#fffbe6'); g.addColorStop(1, q.lit ? '#7dffa0' : '#ffd34d'); c.fillStyle = g; c.fillText(n, x, y) }
       else if (o.kind == 'card') { txt(c, 'CARD', 0, u * .04, u * .5, '#fff', { font: 'o', max: W * 1.1 }) }
       if (rest) { c.translate(-lx, -ly); c.globalAlpha = 1; c.lineCap = 'round'; c.lineWidth = r * .1; c.strokeStyle = 'rgba(2,10,30,.75)'; c.beginPath(); c.arc(0, 0, r * 1.02, 0, 7); c.stroke(); c.strokeStyle = HEX[o.color]; c.shadowColor = HEX[o.color]; c.shadowBlur = 8; c.beginPath(); c.arc(0, 0, r * 1.02, -Math.PI / 2, -Math.PI / 2 + (1 - rest) * Math.PI * 2); c.stroke(); c.shadowBlur = 0; c.translate(lx, ly) }
       if (q.lit) { const s = r * .3; c.translate(r * .66 - lx, r * .66 - ly); c.fillStyle = '#0c7a35'; c.beginPath(); c.arc(0, 0, s, 0, 7); c.fill(); c.lineWidth = s * .2; c.strokeStyle = '#7dffa0'; c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = s * .26; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-s * .42, 0); c.lineTo(-s * .1, s * .34); c.lineTo(s * .46, -s * .34); c.stroke() }

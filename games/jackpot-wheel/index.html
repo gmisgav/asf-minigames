@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ASF Jackpot Wheel</title>
-<meta name="claude:search" content="ASF Jackpot Wheel, an American Sports Fans free-play prize wheel: a gold light-bulb wheel with Bonus Cash segments and the MINI, MINOR, MAJOR and GRAND jackpot segments, shown on chrome jackpot plaques. Ticking pointer, chasing lights, jackpot celebration with ASF gold coins. Daily free spins.">
+<meta name="claude:search" content="ASF Jackpot Wheel, an American Sports Fans free-play prize wheel: a big steel and neon wheel with Bonus Cash segments and the MINI, MINOR, MAJOR and GRAND jackpot segments, shown on chrome jackpot plaques. Ticking pointer, jackpot celebration with ASF gold coins. Daily free spins.">
 <link href="../../shared/fonts/fonts.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="../../shared/shell.css?v=2612295">
+<link rel="stylesheet" href="../../shared/shell.css?v=2612297">
 <style>
-#start{background:linear-gradient(180deg,#030b2400 40%,#030b24cc 72%,#030b24),url(../../shared/img/card_wheel.jpg) 50% 40%/cover no-repeat,var(--n3)}
+#start{background:linear-gradient(180deg,#030b2400 30%,#030b24e6 62%,#030b24 74%),linear-gradient(90deg,#030b24,#030b2400 14%,#030b2400 86%,#030b24) 50% 0/154vh 80% no-repeat,url(../../shared/img/card_wheel2.jpg) 50% 0/auto 80% no-repeat,#030b24}
 </style>
-<link rel="stylesheet" href="../../shared/stage.css?v=2612295">
+<link rel="stylesheet" href="../../shared/stage.css?v=2612297">
 </head>
 <body>
 <canvas id="led"></canvas>
@@ -31,7 +31,7 @@
 <div id="tcfg">TEST CONFIG FROM BACK OFFICE</div>
 <div class="over" id="start">
   <div class="ttl">JACKPOT WHEEL</div>
-  <div class="sub">Spin the ASF wheel for Bonus Cash. Land on MINI, MINOR, MAJOR or the GRAND to win the jackpot!</div>
+  <div class="sub">Spin for Bonus Cash, card pack pieces, or a jackpot: MINI, MINOR, MAJOR or the GRAND!</div>
   <button class="big" id="play">PLAY ›</button>
   <a class="lobby" href="../../index.html">‹ Back to lobby</a>
 </div>
@@ -44,7 +44,7 @@
 <div class="over" id="menu" role="dialog" aria-label="Settings">
   <div class="sheet">
     <h2>SETTINGS</h2>
-    <p class="note" style="font-size:14px;text-align:left;color:#cfe0ff">Every spin wins the Bonus Cash on the segment under the pointer. Land on MINI, MINOR, MAJOR or GRAND to win that jackpot. A slice with a CARD star also fills your card pack bar.</p>
+    <p class="note" style="font-size:14px;text-align:left;color:#cfe0ff">Every spin wins what is on the slice under the pointer: Bonus Cash, a jackpot (MINI, MINOR, MAJOR or GRAND), or 1, 2 or 3 card pieces for your card pack bar. A full bar opens a pack.</p>
     <div class="row"><span>SOUND</span><button id="snd" aria-pressed="false"></button></div>
     <button class="big" id="closeM">BACK TO GAME ›</button>
     <a class="lobby" href="../../index.html">‹ Back to lobby</a>
@@ -52,21 +52,21 @@
   </div>
 </div>
 <script src="../../shared/mgart.js?v=1"></script>
-<script src="../../shared/stage.js?v=2612295"></script>
+<script src="../../shared/stage.js?v=2612297"></script>
 <script src="../../shared/sound.js?v=1"></script>
-<script src="../../shared/coins.js?v=2612295"></script>
-<script src="../../shared/cards.js?v=2612295"></script>
-<script src="math.js?v=2"></script>
+<script src="../../shared/coins.js?v=2612297"></script>
+<script src="../../shared/cards.js?v=2612297"></script>
+<script src="math.js?v=3"></script>
 <script>
 {
-const CFG=JWM.load(),W=1232,H=640,CX=616,CY=324,RO=306,R=RO*MGART.rim.inner+3,RH=R*.34;
+const CFG=JWM.load(),W=1232,H=640,CX=616,CY=321,RO=316,R=RO*.86+3,RH=R*.34;
 const NO=CFG.OUTER.length,AO=Math.PI*2/NO,TAU=Math.PI*2;
 const JC=[['#7dffa0','#35c15a','#0f5a26'],['#9cc8ff','#2f7bff','#0b2d7a'],['#ff9aa6','#e2273a','#5a0010'],['#fff6c4','#ffd34d','#a86a00']];
 const $=id=>document.getElementById(id);
 const cv=$('cv'),cx=cv.getContext('2d'),fx=$('fx'),fc=fx.getContext('2d');
 const img=s=>{const i=new Image();i.src='../../shared/img/'+s;return i};
 ASFStage.mount({title:'Jackpot Wheel',W,resize:()=>resize(),pad:['#act']});
-const logo=img('logo.png'),ARENA=img('mg/stage.jpg?v=1'),RIM=img('mg/rim.webp?v=1'),HUB=img('mg/hub.webp?v=1'),PTR=img('mg/pointer.webp?v=1');
+const logo=img('logo.png'),ARENA=img('mg/stage.jpg?v=1'),RIM=img('mg/rim2.webp?v=1'),HUB=img('mg/hub.webp?v=1'),PTR=img('mg/pointer.webp?v=1');
 ASFCoins.load('../../shared/img/coin.webp');ASFStage.load('green','cyan','red','gold');
 const money=c=>'$'+(c/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),short=c=>c>=100&&c%100==0?'$'+c/100:'$'+(c/100).toFixed(2),today=()=>new Date().toISOString().slice(0,10),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
@@ -100,24 +100,24 @@ function resize(){({scale,dpr}=ASFStage.resize())}
 function toScreen(x,y){const r=cv.getBoundingClientRect();return [r.left+x*r.width/W,r.top+y*r.height/H]}
 
 /* ---------- prerendered wheel faces ---------- */
-const TS=2;let texO=null,K=null;const STARR=23,STARD=R-33,hasStar=i=>CFG.CSEG.includes(i);
+const TS=2;let texO=null,K=null;const STARR=37,cardsAt=i=>JWM.cardsOf(CFG.OUTER[i][0]),STARD=R-48;
 function gold(c,y0,y1){const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#fff6c4');g.addColorStop(.45,'#ffd34d');g.addColorStop(1,'#c27d06');return g}
 function goldR(c,r0,r1){const g=c.createRadialGradient(0,0,r0,0,0,r1);g.addColorStop(0,'#a86a00');g.addColorStop(.35,'#ffe58a');g.addColorStop(.6,'#f5b821');g.addColorStop(1,'#8a5400');return g}
 function segText(c,s,a,r,size,fill,stroke){c.save();c.rotate(a);c.translate(r,0);c.font=`italic ${size}px "Russo One"`;c.textAlign='right';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=size*.18;c.strokeStyle=stroke;c.strokeText(s,0,0);c.fillStyle=fill;c.fillText(s,0,0);c.restore()}
 // label that runs along the segment's centre line, centred between the hub and the rim
-function radial(c,s,am,size,fill,stroke,star){const rm=(R-8+RH)/2+(star?-15:6);c.save();c.rotate(am);c.translate(rm,0);if(Math.cos(am)<-1e-6)c.rotate(Math.PI);
-  c.font=`italic ${size}px "Russo One"`;let k=1;const mw=R-RH-(star?74:46);const w=c.measureText(s).width;if(w>mw)k=mw/w;c.scale(k,1);
+function radial(c,s,am,size,fill,stroke,at){const rm=at||(R-8+RH)/2+8;c.save();c.rotate(am);c.translate(rm,0);if(Math.cos(am)<-1e-6)c.rotate(Math.PI);
+  c.font=`italic ${size}px "Russo One"`;let k=1;const mw=at?60:R-RH-48;const w=c.measureText(s).width;if(w>mw)k=mw/w;c.scale(k,1);
   c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=size*.2;c.strokeStyle=stroke;c.strokeText(s,0,1);c.fillStyle=fill;c.fillText(s,0,1);c.restore()}
 function buildOuter(){
   const s=Math.ceil(R*2*TS),cn=document.createElement('canvas');cn.width=cn.height=s;const c=cn.getContext('2d');c.translate(s/2,s/2);c.scale(TS,TS);
   CFG.OUTER.forEach(([v],i)=>{const a0=-Math.PI/2+i*AO,a1=a0+AO,am=a0+AO/2,j=JWM.jpOf(v);
-    let cols;if(j>=0)cols=JC[j];else if(v>=500)cols=['#ffb04a','#f07c0a','#6a2a00'];else if(v>=100)cols=['#3f8cff','#1a56cc','#07205e'];else cols=i%2?['#16336f','#0c2150','#040d28']:['#22488f','#143069','#061436'];
+    const n=cardsAt(i);let cols;if(j>=0)cols=JC[j];else if(n)cols=['#a45cff','#6a22c9','#250a55'];else if(v>=500)cols=['#ffb04a','#f07c0a','#6a2a00'];else if(v>=100)cols=['#3f8cff','#1a56cc','#07205e'];else cols=i%2?['#16336f','#0c2150','#040d28']:['#22488f','#143069','#061436'];
     const g=c.createRadialGradient(0,0,RH,0,0,R);g.addColorStop(0,cols[2]);g.addColorStop(.5,cols[1]);g.addColorStop(.93,cols[0]);g.addColorStop(1,cols[1]);
     c.fillStyle=g;c.beginPath();c.moveTo(Math.cos(a0)*RH,Math.sin(a0)*RH);c.arc(0,0,R-4,a0,a1);c.arc(0,0,RH,a1,a0,true);c.closePath();c.fill();
     const sh=c.createLinearGradient(Math.cos(a0)*R,Math.sin(a0)*R,Math.cos(a1)*R,Math.sin(a1)*R);sh.addColorStop(0,'rgba(255,255,255,.12)');sh.addColorStop(.5,'rgba(255,255,255,0)');sh.addColorStop(1,'rgba(0,0,0,.18)');c.fillStyle=sh;c.fill();
-    if(j>=0)radial(c,v,am,j==3?31:28,'#fff',cols[2]);
-    else radial(c,short(v),am,v>=1000?33:hasStar(i)?28:31,v>=500?'#fff':gold(c,-17,17),'#061238',hasStar(i));
-    if(hasStar(i)){c.save();c.rotate(am);c.translate(STARD,0);c.rotate(Math.PI/2);K.star(c,0,0,STARR);c.restore()}});
+    if(j>=0)radial(c,v,am,j==3?40:37,'#fff',cols[2]);
+    else if(n){c.save();c.rotate(am);c.translate(STARD,0);if(Math.cos(am)<-1e-6)c.rotate(Math.PI);K.star(c,0,0,STARR);c.restore();radial(c,'+'+n,am,42,'#fff','#1c0645',(RH+STARD-STARR)/2+5)}
+    else radial(c,short(v),am,40,v>=500?'#fff':gold(c,-21,21),'#061238')});
   // steel dividers with a neon core, glass shine over the whole face
   for(let i=0;i<NO;i++){const a=-Math.PI/2+i*AO;c.save();c.rotate(a);const lg=c.createLinearGradient(0,-3.4,0,3.4);lg.addColorStop(0,'#eef3ff');lg.addColorStop(.5,'#8794b4');lg.addColorStop(1,'#39435f');c.fillStyle=lg;c.fillRect(RH,-2.6,R-RH,5.2);
     c.fillStyle='#58d6ff';c.fillRect(RH+8,-.7,R-RH-12,1.4);
@@ -134,7 +134,7 @@ function spinWheel(){
   if(!started)return;initAudio();if(phase!='idle')return;
   if(S.day!==today()){S.day=today();S.spins=CFG.SPINS}
   if(S.spins<=0){$('out').style.display='flex';return}
-  S.spins--;res=JWM.spin(CFG);{const f=/jp=(\d)/.exec(location.hash);if(f){res.jp=+f[1];res.o=CFG.OUTER.findIndex(s=>s[0]==JWM.JPN[res.jp]);res.prize=CFG.JP[res.jp]}if(/card/.test(location.hash)){res.o=CFG.CSEG[0];res.jp=-1;res.prize=CFG.OUTER[res.o][0]}}
+  S.spins--;res=JWM.spin(CFG);{const f=/jp=(\d)/.exec(location.hash);if(f){res.jp=+f[1];res.o=CFG.OUTER.findIndex(s=>s[0]==JWM.JPN[res.jp]);res.prize=CFG.JP[res.jp]}if(/card/.test(location.hash)){const L=CFG.OUTER.map((_,i)=>i).filter(cardsAt),n=/card=(\d)/.exec(location.hash);res.o=L[n?n[1]-1:Math.floor(Math.random()*L.length)];res.jp=-1;res.prize=0;res.cards=cardsAt(res.o)}}
   // wheel rotation r puts local angle -r under the pointer; segment centre local angle = (o+.5)*AO
   const jit=(Math.random()-.5)*AO*.7;sp={w:'o',...plan(rotO,-(res.o+.5)*AO+jit,5+Math.floor(Math.random()*2),5.6)};idleAt=1e9;
   phase='spin';play('whoosh',.6,.8);ui();
@@ -142,13 +142,13 @@ function spinWheel(){
 // The win plays on the winning slice: it glows in place while the rest of the wheel dims, then its coins stream into the balance.
 // 'owed' is the won money not yet handed to the coins, so the balance rises only as they land. A jackpot shows its full-screen moment in between.
 const LIT=.9;let owed=0,pay=null,idleAt=1e9;
-const sliceAng=()=>rotO-Math.PI/2+(res.o+.5)*AO,sliceCol=()=>res.jp>=0?JC[res.jp][0]:'#ffd34d';
+const sliceAng=()=>rotO-Math.PI/2+(res.o+.5)*AO,sliceCol=()=>res.jp>=0?JC[res.jp][0]:res.cards?'#c98bff':'#ffd34d';
 function landed(){
   const c=res.prize,isJ=res.jp>=0;hitT=t;S.won+=c;S.last=c;owed=c;ledFlash=isJ?1:.6;phase='win';
   play('chime',.7);play('impact',isJ?.9:.4);
   if(isJ){jpFlash[res.jp]=t;celebrate={j:res.jp,amt:c,t0:t+1.3,dur:res.jp>=2?6.5:4.5};setTimeout(()=>play('coins',.8),1300);pay=null}
-  else pay=t+LIT;
-  if(hasStar(res.o)){const a=sliceAng();K.collect([[...toScreen(CX+Math.cos(a)*STARD,CY+Math.sin(a)*STARD),STARR*cv.getBoundingClientRect().width/W]],.35)}
+  else if(c)pay=t+LIT;else idleAt=t+1.1;
+  if(res.cards){const a=sliceAng(),k=cv.getBoundingClientRect().width/W;K.collect(Array.from({length:res.cards},()=>[...toScreen(CX+Math.cos(a)*STARD,CY+Math.sin(a)*STARD),STARR*k]),.45)}
   ui();
 }
 function payOut(){
@@ -187,20 +187,16 @@ function drawWheel(c,dt){
   c.save();c.translate(CX,CY);
   // outer wheel
   c.save();c.rotate(rotO);c.drawImage(texO,-R,-R,R*2,R*2);c.restore();
-  // hub, then the steel rim over the edge of the faces with its bulbs chasing
-  c.save();c.shadowColor='rgba(0,0,0,.7)';c.shadowBlur=18;if(HUB.naturalWidth)c.drawImage(HUB,-RH*1.12,-RH*1.12,RH*2.24,RH*2.24);c.restore();
-  if(logo.naturalWidth){const lw=RH*1.3,lh=lw*logo.naturalHeight/logo.naturalWidth;c.drawImage(logo,-lw/2,-lh/2,lw,lh)}
   const ig=c.createRadialGradient(0,0,R-26,0,0,R);ig.addColorStop(0,'rgba(0,4,20,0)');ig.addColorStop(1,'rgba(0,4,20,.55)');c.fillStyle=ig;c.beginPath();c.arc(0,0,R,0,TAU);c.fill();
   drawSlice(c);
+  // hub, then the thin steel and neon rim over the edge of the faces
+  c.save();c.shadowColor='rgba(0,0,0,.7)';c.shadowBlur=18;if(HUB.naturalWidth)c.drawImage(HUB,-RH*1.12,-RH*1.12,RH*2.24,RH*2.24);c.restore();
+  if(logo.naturalWidth){const lw=RH*1.3,lh=lw*logo.naturalHeight/logo.naturalWidth;c.drawImage(logo,-lw/2,-lh/2,lw,lh)}
   if(RIM.naturalWidth)c.drawImage(RIM,-RO,-RO,RO*2,RO*2);
-  const chase=Math.floor(t*(phase=='idle'?6:14)),BL=MGART.rim.bulbs;
-  BL.forEach(([a,d],i)=>{const x=Math.cos(a)*d*RO,y=Math.sin(a)*d*RO,on=celebrate||ledFlash>.3?Math.floor(t*8)%2==i%2:(i+chase)%4==0;
-    if(on){c.save();c.globalCompositeOperation='lighter';const bg=c.createRadialGradient(x,y,0,x,y,22);bg.addColorStop(0,'rgba(255,244,200,.95)');bg.addColorStop(.35,'rgba(255,190,80,.6)');bg.addColorStop(1,'rgba(255,150,30,0)');c.fillStyle=bg;c.beginPath();c.arc(x,y,22,0,TAU);c.fill();c.restore()}
-    else{c.fillStyle='rgba(10,8,20,.42)';c.beginPath();c.arc(x,y,7.5,0,TAU);c.fill()}});
   c.restore();
   // main pointer: hinge above the wheel, flapper tip pointing down into the rim
-  c.save();c.translate(CX,CY-RO+20);c.rotate(-flapO*(sp?.w=='o'?.8:.25));c.shadowColor='rgba(0,0,0,.65)';c.shadowBlur=14;c.shadowOffsetY=5;
-  if(PTR.naturalWidth){const h=RO-R+14,w=h*141/360;c.drawImage(PTR,-w/2,-h*.17,w,h)}c.restore();
+  c.save();c.translate(CX,CY-RO+16);c.rotate(-flapO*(sp?.w=='o'?.8:.25));c.shadowColor='rgba(0,0,0,.65)';c.shadowBlur=14;c.shadowOffsetY=5;
+  if(PTR.naturalWidth){const h=64,w=h*141/360;c.drawImage(PTR,-w/2,-h*.17,w,h)}c.restore();
 }
 // the lit winning slice (origin at the wheel centre)
 function drawSlice(c){
@@ -240,7 +236,7 @@ function draw(dt){
   if(phase=='win'&&t>=idleAt&&(K.busy()||K.pending())){if(K.pending()&&!ASFCoins.flying.length)K.open();idleAt=t+.05}
   else if(phase=='win'&&t>=idleAt){phase='idle';idleAt=t;ui()}
   drawBack(c);
-  plaque(c,3,158,212,296);plaque(c,2,158,352,262);plaque(c,1,W-158,212,296);plaque(c,0,W-158,352,262);
+  plaque(c,3,154,212,292);plaque(c,1,154,352,258);plaque(c,2,W-154,212,292);plaque(c,0,W-154,352,258);
   drawWheel(c,dt);drawCelebrate(c,dt);
 }
 function fxFrame(dt){fc.setTransform(dpr,0,0,dpr,0,0);fc.clearRect(0,0,innerWidth,innerHeight);ASFCoins.frame(fc,dt);K.frame(fc,dt)}

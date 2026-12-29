@@ -1,8 +1,8 @@
 // ASFActor: a real-looking character with trick clips, drawn on a 2D canvas.
 // A clip is an mp4 with the picture in the top half and its transparency (white = solid) in the bottom half; a tiny WebGL
 // pass joins them into one see-through frame. Until a clip can play, or if it cannot, the still picture is used.
-// const a = ASFActor({still, clips:{name:url}, frame:{w,h,x,y,H}}); a.play('name'); a.draw(c, x, y, h)
-//   frame: clip picture size, the feet point and the standing height inside it, so clip and still line up.
+// const a = ASFActor({still, idle:[w,h,x,y], clips:{name:{src,f:[w,h,x,y]}}, H}); a.play('name'); a.draw(c, x, y, h)
+//   [w,h,x,y]: picture size and the feet point inside it; H: standing height in the same pixels, so all of them line up.
 (function(){
   let gl=null,cv,prog,tex;
   function init(w,h){
@@ -17,20 +17,24 @@
       cv.addEventListener('webglcontextlost',()=>{gl=false})}
     if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}return true}
   window.ASFActor=o=>{
-    const F=o.frame,V={},still=new Image();still.src=o.still;let cur=null,out=null,seen=-1;
-    const buf=document.createElement('canvas');buf.width=F.w;buf.height=F.h;const bc=buf.getContext('2d');
+    const V={},still=new Image();still.src=o.still;let cur=null,F=null,last='',out=null,seen=-1;
+    const buf=document.createElement('canvas'),bc=buf.getContext('2d'),names=Object.keys(o.clips);
     const A={still,busy:()=>!!cur,
       // clips are fetched whole, so they start at once and also work offline
-      load(){for(const k in o.clips){if(V[k])continue;const v=V[k]=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.setAttribute('playsinline','');v.setAttribute('muted','');
-        fetch(o.clips[k]).then(r=>{if(!r.ok)throw r.status;return r.blob()}).then(b=>{v.src=URL.createObjectURL(b);v.load()}).catch(()=>{});v.onended=()=>{if(cur==v)cur=null}}},
-      play(k){const v=V[k];if(!v||v.readyState<2||cur&&!o.cut)return false;if(cur)cur.pause();cur=v;seen=-1;out=null;v.currentTime=0;const p=v.play();p&&p.catch(()=>{if(cur==v)cur=null});return true},
+      // one after the other, in a random order with the win first, so the game itself loads fast
+      async load(){if(A.on)return;A.on=1;const L=names.filter(k=>k!='win').sort(()=>Math.random()-.5);if(names.includes('win'))L.splice(1,0,'win');
+        for(const k of L){const v=V[k]=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.setAttribute('playsinline','');v.setAttribute('muted','');v.onended=()=>{if(cur==v)cur=null};
+          try{const r=await fetch(o.clips[k].src);if(!r.ok)continue;v.src=URL.createObjectURL(await r.blob());v.load()}catch(e){}}},
+      play(k){const v=V[k];if(!v||v.readyState<2||cur&&!o.cut)return false;if(cur)cur.pause();cur=v;F=o.clips[k].f;if(buf.width!=F[0]||buf.height!=F[1]){buf.width=F[0];buf.height=F[1]}seen=-1;out=null;v.currentTime=0;const p=v.play();p&&p.catch(()=>{if(cur==v)cur=null});return true},
+      // a random clip other than 'win', never the same one twice in a row
+      trick(){const L=names.filter(k=>k!='win'&&k!=last&&V[k]?.readyState>=2);const k=L[Math.floor(Math.random()*L.length)];if(!k||!A.play(k))return false;last=k;return true},
       name(){for(const k in V)if(V[k]==cur)return k;return null},
       time:()=>cur?cur.currentTime:0,
       // (x,y) = the point between the feet, h = standing height
       draw(c,x,y,h){
-        if(cur&&cur.readyState>=2&&init(F.w,F.h)){
-          if(cur.currentTime!=seen||!out){try{gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cur);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);bc.clearRect(0,0,F.w,F.h);bc.drawImage(cv,0,0);out=buf;seen=cur.currentTime}catch(e){cur=null}}
-          if(out){const k=h/F.H;c.drawImage(out,x-F.x*k,y-F.y*k,F.w*k,F.h*k);return}}
-        if(still.naturalWidth){const w=h*still.naturalWidth/still.naturalHeight;c.drawImage(still,x-w/2,y-h,w,h)}}};
+        if(cur&&cur.readyState>=2&&init(F[0],F[1])){
+          if(cur.currentTime!=seen||!out){try{gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cur);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);bc.clearRect(0,0,F[0],F[1]);bc.drawImage(cv,0,0);out=buf;seen=cur.currentTime}catch(e){cur=null}}
+          const k=h/o.H;if(out){c.drawImage(out,x-F[2]*k,y-F[3]*k,F[0]*k,F[1]*k);return}}
+        const I=o.idle,k=h/o.H;if(still.naturalWidth)c.drawImage(still,x-I[2]*k,y-I[3]*k,I[0]*k,I[1]*k)}};
     return A};
 })();
