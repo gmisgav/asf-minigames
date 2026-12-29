@@ -52,13 +52,17 @@ function initAudio(){
   if(ac)return ac.resume();
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   ac=new AC();master=ac.createGain();master.connect(ac.destination);
-  sfxG=ac.createGain();sfxG.gain.value=.9;sfxG.connect(master);
+  sfxG=ac.createGain();sfxG.gain.value=.75;
+  // soft bus: takes the edge off the top end and evens out moments when many sounds overlap
+  const lpf=ac.createBiquadFilter(),cmp=ac.createDynamicsCompressor();lpf.type='lowpass';lpf.frequency.value=5200;lpf.Q.value=.4;cmp.threshold.value=-22;cmp.ratio.value=5;cmp.attack.value=.004;cmp.release.value=.18;sfxG.connect(lpf);lpf.connect(cmp);cmp.connect(master);
   musG=ac.createGain();musG.gain.value=.14;musG.connect(master);
-  SFX.forEach(n=>load(n,'../../shared/sfx/'+n+'.mp3'));
+  SFX.forEach(n=>load(n,'../../shared/sfx/soft/'+n+'.mp3'));
   load('music','../../shared/music.mp3?v=2').then(()=>{if(!buf.music)return;const s=ac.createBufferSource();s.buffer=buf.music;s.loop=true;s.connect(musG);s.start()});
   setMute(muted);
 }
-function play(n,vol=1,rate=1){if(!ac||!buf[n])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];s.playbackRate.value=rate;g.gain.value=vol;s.connect(g);g.connect(sfxG);s.start()}
+// pitch steps stay in the key of the music
+const PENTA=[.75,.84375,1,1.125,1.25,1.5,1.6875,2],inKey=r=>PENTA.reduce((a,b)=>Math.abs(b-r)<Math.abs(a-r)?b:a);
+function play(n,vol=1,rate=1){if(!ac||!buf[n])return;rate=inKey(rate);const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];s.playbackRate.value=rate;g.gain.value=vol;s.connect(g);g.connect(sfxG);s.start()}
 const ICON={on:'<svg viewBox="0 0 24 24" fill="none" stroke="#ffd34d" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#ffd34d"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>',off:'<svg viewBox="0 0 24 24" fill="none" stroke="#8ea2d4" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#8ea2d4"/><path d="M17 9l5 6M22 9l-5 6"/></svg>'};
 function setMute(m){muted=m;try{localStorage.setItem('asf_mute',m?'1':'0')}catch(e){}if(master)master.gain.value=m?0:1;$('snd').innerHTML=(m?ICON.off:ICON.on)+(m?'OFF':'ON');$('snd').setAttribute('aria-pressed',m);$('snd').setAttribute('aria-label',m?'Sound off':'Sound on')}
 setMute((()=>{try{return localStorage.getItem('asf_mute')==='1'}catch(e){return false}})());
@@ -124,12 +128,12 @@ function fire(){
   S.xp+=10;checkLvl();ui();
 }
 function checkLvl(){const need=S.lvl*100;if(S.xp>=need){S.xp-=need;S.lvl++;floatTxt(W/2,118,'LEVEL '+S.lvl,HX.gold);play('chime',.6);setTimeout(()=>play('sparkle',.5),250)}}
-function onPeg(p,v){p.f=1;const now=performance.now();if(now-lastTick>38&&v>80){lastTick=now;play('tick',.35,.9+Math.random()*.6)}}
+function onPeg(p,v){p.f=1;const now=performance.now();if(now-lastTick>55&&v>80){lastTick=now;play('tick',.14+Math.min(.16,v/4000),PENTA[1+Math.floor(Math.random()*5)])}}
 function floatTxt(x,y,txt,col){floats.push({x:Math.max(90,Math.min(W-90,x)),y:Math.max(100,y),txt,col,t0:t})}
 function spark(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.3,s=60+Math.random()*220;sparks.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.35+Math.random()*.3,t:0,col})}}
 function onItem(b,o,i,first){
   o.f=1;const now=performance.now(),bump=o.kind=='bump';
-  if(now-lastBump>60){lastBump=now;play('pop',bump?.7:.5,bump?.9+Math.random()*.2:1.25+Math.random()*.2);if(bump)play('impact',.18,1.8)}
+  if(now-lastBump>60){lastBump=now;play('pop',bump?.7:.5,bump?.9+Math.random()*.2:1.25+Math.random()*.2);if(bump)play('impact',.18,1.5)}
   spark(b.x,b.y,HX[o.color],bump?10:5);
   if(!first||bump)return;
   const top=o.y-o.r-14,[sx,sy]=toScreen(o.x,o.y);
@@ -150,7 +154,7 @@ function onItem(b,o,i,first){
 }
 function say(txt){$('bTxt').textContent=txt;const bn=$('banner');bn.classList.remove('on');void bn.offsetWidth;bn.classList.add('on')}
 // money goes home as coins, no amount popups
-function coinsHome(x,y,win,n){ASFCoins.fly(x,y,win,{target:$('bonus'),n,size:Math.max(8,innerWidth*.0095),spread:Math.max(16,innerWidth*.02),onHome:()=>{const now=performance.now();if(now-lastTick>45){lastTick=now;play('tick',.3,1.7)}}})}
+function coinsHome(x,y,win,n){ASFCoins.fly(x,y,win,{target:$('bonus'),n,size:Math.max(8,innerWidth*.0095),spread:Math.max(16,innerWidth*.02),onHome:()=>{const now=performance.now();if(now-lastTick>80){lastTick=now;play('tick',.22,1.5+Math.random()*.5)}}})}
 const nudge=el=>{el.classList.remove('a2b-hit');void el.offsetWidth;el.classList.add('a2b-hit')};
 // small celebration on the chute itself. lv 0 = tiny win, 1 = small, 2 = good, 3 = big, 4 = top prize or jackpot
 const party=[];

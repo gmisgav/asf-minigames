@@ -1,6 +1,6 @@
 // ASFlingo drawing, shared by the game and the Back Office designer so the designer shows exactly what players see.
 (function (root) {
-  const D = {}, A = root.LART, V = '?v=2', img = {};
+  const D = {}, A = root.LART, V = '?v=3', img = {};
   const HEX = { cyan: '#5fd6ff', gold: '#ffd34d', green: '#4df08a', purple: '#cf8bff', red: '#ff6a80', white: '#e6efff' };
   D.HEX = HEX; D.img = img;
   D.load = base => Promise.all(['items.webp', 'chute.webp', 'parts.webp', 'basketball.jpg', 'football.jpg', 'soccer.jpg'].map(f => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = base + 'lingo/' + f + V; img[f.split('.')[0] + (f.endsWith('jpg') ? 'BG' : '')] = i }))
