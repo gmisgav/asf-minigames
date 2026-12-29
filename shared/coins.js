@@ -59,7 +59,9 @@
   C.flying=[];
   C.fly=(x,y,cents,o={})=>{if(!(cents>0)||!o.target)return;const r=o.target.getBoundingClientRect();if(!r.width)return;const n=Math.max(1,Math.min(cents,o.n||6)),sz=o.size||12,w=o.spread||26;C.held+=cents;let left=cents;
     for(let i=0;i<n;i++){const v=i==n-1?left:Math.floor(cents/n);left-=v;const a=-Math.PI/2+(Math.random()-.5)*1.5,d=w*(.7+Math.random()*1.2);
-      C.flying.push({x0:x+(Math.random()-.5)*w*.5,y0:y,hx:x+Math.cos(a)*d*1.3,hy:y+Math.sin(a)*d*1.7,tx:r.left+Math.min(r.width/2,r.height),ty:r.top+r.height/2,t:-i*(o.gap||.045)-(o.delay||0),v,sz:sz*(.85+Math.random()*.35),spin:Math.random()*6,el:o.target,onHome:o.onHome,last:i==n-1})}};
+      const lk=o.line?Math.random()-.5:0,bx=x+(o.line?o.line[0]*lk:0),by=y+(o.line?o.line[1]*lk:0);  // o.line=[dx,dy]: coins leave from along a line, not one point
+      
+      C.flying.push({x0:bx+(Math.random()-.5)*w*.5,y0:by,hx:bx+Math.cos(a)*d*1.3,hy:by+Math.sin(a)*d*1.7,tx:r.left+Math.min(r.width/2,r.height),ty:r.top+r.height/2,t:-i*(o.gap||.045)-(o.delay||0),v,sz:sz*(.85+Math.random()*.35),spin:Math.random()*6,el:o.target,onHome:o.onHome,last:i==n-1})}};
   function flyFrame(c,dt){for(let i=C.flying.length-1;i>=0;i--){const q=C.flying[i];q.t+=dt;q.spin+=dt*10;if(q.t<0)continue;
     if(q.t<.3){const u=q.t/.3,e=1-(1-u)*(1-u);coin(c,q.x0+(q.hx-q.x0)*e,q.y0+(q.hy-q.y0)*e,q.sz*(.5+.5*e),q.spin,1);continue}
     const u=Math.min(1,(q.t-.3)/.55),e=u*u*(3-2*u),mx=(q.hx+q.tx)/2,my=Math.min(q.hy,q.ty)-70;
