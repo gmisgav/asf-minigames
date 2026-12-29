@@ -6,7 +6,7 @@
 <title>Touchdown Run</title>
 <meta name="claude:search" content="Touchdown Run, an American Sports Fans (ASF) landscape mini game: a ball carrier crosses a football field yard line by yard line toward the end zone while defenders sprint across the field. Free play with daily runs, no bet: every yard line shows a Bonus Cash prize; cash out any time or get tackled and lose the run. Four difficulty levels, touchdown pays the top prize. ASF chrome frame, Go and Cash Out buttons, practice money.">
 <link href="../../shared/fonts/fonts.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="../../shared/shell.css?v=2612297">
+<link rel="stylesheet" href="../../shared/shell.css?v=2612304">
 <style>
 #start{background:linear-gradient(180deg,#030b2400 40%,#030b24cc 72%,#030b24),url(../../shared/img/actors/foot_idle.webp) 50% 4vh/auto 92% no-repeat,url(../../shared/img/stadium.jpg) 20% 60%/cover no-repeat,var(--n3)}
 #diffs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -15,7 +15,7 @@
 #diffs button small{font:600 11px Oswald;color:#cfe0ff}
 #diffs button[aria-pressed=true]{background:#1b2a5a;border-color:currentColor}
 </style>
-<link rel="stylesheet" href="../../shared/stage.css?v=2612297">
+<link rel="stylesheet" href="../../shared/stage.css?v=2612304">
 </head>
 <body>
 <canvas id="led"></canvas>
@@ -59,11 +59,11 @@
   </div>
 </div>
 <script src="../../shared/mgart.js?v=1"></script>
-<script src="../../shared/stage.js?v=2612297"></script>
+<script src="../../shared/stage.js?v=2612304"></script>
 <script src="../../shared/players.js"></script>
 <script src="../../shared/sprites.js"></script>
 <script src="../../shared/sound.js?v=1"></script>
-<script src="../../shared/coins.js?v=2612297"></script>
+<script src="../../shared/coins.js?v=2612304"></script>
 <script src="math.js"></script>
 <script>
 {
@@ -120,14 +120,14 @@ function save(){try{localStorage.setItem('asf_tdrun',JSON.stringify(S))}catch(e)
 /* ---------- layout ---------- */
 let scale=1,dpr=1;
 function resize(){({scale,dpr}=ASFStage.resize())}
-function toScreen(x,y){const r=cv.getBoundingClientRect();return [r.left+x*r.width/W,r.top+y*r.height/H]}
+function toScreen(x,y){return ASFStage.toScreen(x,y,W,H)}
 
 /* ---------- field (pre-rendered) ---------- */
 const FT=59,FB=581;  // grass between the painted sidelines of the field art
 const FIELD=document.createElement('canvas');FIELD.width=W*2;FIELD.height=H*2;
 function buildField(){
   const c=FIELD.getContext('2d');c.setTransform(2,0,0,2,0,0);
-  if(TURF.naturalWidth)c.drawImage(TURF,0,0,W,H);else{c.fillStyle='#143f22';c.fillRect(0,0,W,H)}
+  if(TURF.naturalWidth)c.drawImage(TURF,0,0,W,H);else{c.fillStyle='#143f22';c.fillRect(-ASFStage.X,0,W+2*ASFStage.X,H)}
   // end zones
   for(const [x,txt,col] of [[0,'ASF','#0b2a78'],[W-GL,'','#0b2a78']]){
     const g=c.createLinearGradient(x,0,x+GL,0);g.addColorStop(0,col);g.addColorStop(1,'#123a8a');c.save();c.globalAlpha=.86;c.fillStyle=g;c.fillRect(x,FT,GL,FB-FT);c.restore();
@@ -146,7 +146,7 @@ function buildField(){
   // midfield logo
   if(logo.naturalWidth){c.globalAlpha=.22;const lw=170,lh=lw*logo.naturalHeight/logo.naturalWidth;c.drawImage(logo,W/2-lw/2,150-lh/2,lw,lh);c.globalAlpha=1}
   // turf vignette
-  const v=c.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,W*.65);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,4,24,.5)');c.fillStyle=v;c.fillRect(0,0,W,H);
+  const v=c.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,W*.65);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,4,24,.5)');c.fillStyle=v;c.fillRect(-ASFStage.X,0,W+2*ASFStage.X,H);
 }
 buildField();
 
@@ -246,8 +246,12 @@ function chip(c,k){
   c.fillStyle=next?'#ffd34d':passed?'#9fe6ff':'#e6ecfb';c.fillText(txt,x,y+1);c.restore();
 }
 function draw(dt){
-  const c=cx;c.setTransform(scale,0,0,scale,0,0);
+  const c=cx;ASFStage.base(c,scale);
   c.drawImage(FIELD,0,0,W,H);
+  // wide screens: the end zones run on to the edge of the screen
+  {const X=ASFStage.X;if(X)for(const d of [-1,1]){const x=d<0?-X:W,e=d<0?0:W;c.save();c.beginPath();c.rect(d<0?x-2:x-1.5,0,X+3.5,H);c.clip();c.save();c.translate(e,0);c.scale(-1,1);c.drawImage(FIELD,-e,0,W,H);c.restore();
+    c.fillStyle='#0b2566';c.fillRect(x-1,FT,X+2,FB-FT);const g=c.createLinearGradient(e,0,e+d*X,0);g.addColorStop(0,'rgba(3,11,36,0)');g.addColorStop(1,'rgba(3,11,36,.7)');c.fillStyle=g;c.fillRect(x-2,0,X+4,H);
+    c.fillStyle='rgba(255,255,255,.75)';c.fillRect(d<0?e-3:e,FT,3,FB-FT);if(logo.naturalWidth){const lw=Math.min(X*.72,190),lh=lw*logo.naturalHeight/logo.naturalWidth;c.globalAlpha=.8;c.drawImage(logo,e+d*X/2-lw/2,(FT+FB)/2-lh/2,lw,lh)}c.restore()}}
   // path the runner has gained
   if(S.run&&S.run.k>0||phase=='end'){const x1=phase=='end'?runner.x:posX(S.run?S.run.k:0);const g=c.createLinearGradient(GL/2,0,x1,0);g.addColorStop(0,'rgba(255,211,77,0)');g.addColorStop(1,'rgba(255,211,77,.35)');c.fillStyle=g;c.fillRect(GL/2,RY+28,Math.max(0,x1-GL/2),6)}
   {const cur=S.run?S.run.k:0,nk=cur+1;if(nk<=STEPS&&phase!='tackle'&&phase!='end'){const x=posX(nk),a=.55+.25*Math.sin(t*4);
@@ -295,7 +299,7 @@ function draw(dt){
     else if(d.kind=='blocker')ASFPlayers.front(c,d.drawX,d.y+22,{team:'asf',back:d.y<RY,p:0,num:d.num,sc:1.05});
     else ASFPlayers.front(c,d.x,d.y+22,{team:'red',back:d.vy<0,p:d.stopped?0:d.ph*.75,num:d.num,alpha:d.alpha,sc:d.kind=='amb'?1:1.1});
   }
-  if(phase=='tackle'){c.save();c.globalAlpha=Math.max(0,.35-(runner.fall-1)*.1);c.fillStyle='#e2273a';c.fillRect(0,0,W,H);c.restore()}
+  if(phase=='tackle'){c.save();c.globalAlpha=Math.max(0,.35-(runner.fall-1)*.1);c.fillStyle='#e2273a';c.fillRect(-ASFStage.X,0,W+2*ASFStage.X,H);c.restore()}
   for(let i=floats.length-1;i>=0;i--){const f=floats[i],age=t-f.t0;if(age>1.2){floats.splice(i,1);continue}
     c.save();c.globalAlpha=Math.min(1,(1.2-age)*2.5);
     ASFStage.tag(c,f.txt,f.x,f.y-age*30,20,f.col,f.col=='#ffd34d'?'gold':'cyan');c.restore()}

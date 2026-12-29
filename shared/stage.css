@@ -55,7 +55,7 @@ button{padding:0}
 .big{border-radius:0;clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,16px 100%,0 50%);background:linear-gradient(180deg,#ffe98a,#ffb51f 46%,#f08a00 50%,#ffae1a);color:#2a1500;text-shadow:0 1px 0 #ffe9a0;box-shadow:none;padding:0 1.4em}
 .big:hover{filter:brightness(1.08)}
 .sheet{background:linear-gradient(180deg,#0d2a66,#050f30);border:3px solid #aab8d8;border-radius:14px;box-shadow:0 0 0 2px #0a1430,0 0 0 4px #2ab8ff,0 0 34px #2ab8ff66}
-#start{gap:10px}
+#start{gap:10px}#start .sub{text-wrap:balance}
 /* phones */
 #thumb{position:fixed;z-index:3;display:none;place-items:center;border-radius:50%;background:radial-gradient(circle at 38% 28%,#ffe98a,#f5b821 50%,#c97a06);color:#2a1500;font-family:'Russo One';font-style:italic;line-height:1.02;box-shadow:0 0 0 4px #7a3d00,0 0 0 6px #ffcf6a,0 8px 20px #000a}
 #thumb.stop{background:radial-gradient(circle at 38% 28%,#c8ffd6,#35c15a 50%,#17803a)}

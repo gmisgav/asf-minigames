@@ -71,7 +71,7 @@ function save(){try{localStorage.setItem('asf_breakaway',JSON.stringify({...S,ru
 /* ---------- layout ---------- */
 let scale=1,dpr=1;
 function resize(){({scale,dpr}=ASFStage.resize())}
-function toScreen(x,y){const r=cv.getBoundingClientRect();return [r.left+x*r.width/W,r.top+y*r.height/H]}
+function toScreen(x,y){return ASFStage.toScreen(x,y,W,H)}
 
 /* ---------- drawing helpers ---------- */
 function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
@@ -87,11 +87,11 @@ function text(c,s,x,y,size,fill,stroke='#020a24'){c.font=`italic ${size}px "Russ
 function gold(c,y0,y1){const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#fff6c4');g.addColorStop(.5,'#ffd34d');g.addColorStop(1,'#d68f0a');return g}
 // background photo, zoomed toward the hoop / goal as you get closer
 function drawBG(c,z){
-  const im=BG[S.sport],sp=SP[S.sport];if(!im.naturalWidth){c.fillStyle='#0a1a40';c.fillRect(0,0,W,H);return}
-  const iw=im.naturalWidth,ih=im.naturalHeight,s0=Math.max(W/iw,H/ih),s=s0*z;
+  const im=BG[S.sport],sp=SP[S.sport];if(!im.naturalWidth){c.fillStyle='#0a1a40';c.fillRect(-ASFStage.X,0,W+2*ASFStage.X,H);return}
+  const iw=im.naturalWidth,ih=im.naturalHeight,s0=Math.max((W+2*ASFStage.X)/iw,H/ih),s=s0*z;
   const vpx=W/2,vpy=sp.vy*ih*s0+(H-ih*s0)/2;
   c.drawImage(im,vpx-sp.vx*iw*s,vpy-sp.vy*ih*s,iw*s,ih*s);
-  const v=c.createRadialGradient(W/2,H*.55,H*.35,W/2,H*.55,W*.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(2,8,36,.78)');c.fillStyle='rgba(6,18,70,.26)';c.fillRect(0,0,W,H);c.fillStyle=v;c.fillRect(0,0,W,H);
+  const v=c.createRadialGradient(W/2,H*.55,H*.35,W/2,H*.55,W*.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(2,8,36,.78)');c.fillStyle='rgba(6,18,70,.26)';c.fillRect(-ASFStage.X,0,W+2*ASFStage.X,H);c.fillStyle=v;c.fillRect(-ASFStage.X,0,W+2*ASFStage.X,H);
 }
 const zoomAt=k=>1+k*.085;
 
@@ -204,7 +204,7 @@ function drawTruth(c,st,adds,pickL,al=1){
     text(c,open?(pk?'YOUR MOVE':'OPEN'):'BLOCKED',x,y+34,16,open?'#7dffa0':'#ff8a9a');c.restore()}
 }
 function drawLadder(c){
-  const x0=W-206,w=184,rh=54,y1=H-92,run=S.run||reveal,got=S.run?S.run.got:reveal?reveal.got:[],cur=got.length,failK=reveal&&reveal.why=='fail'?reveal.from:0;
+  const x0=W-206+ASFStage.X*.8,w=184,rh=54,y1=H-92,run=S.run||reveal,got=S.run?S.run.got:reveal?reveal.got:[],cur=got.length,failK=reveal&&reveal.why=='fail'?reveal.from:0;
   ASFStage.plate(c,'panel','cyan',x0+w/2,y1-(STEPS-1)*rh/2-16,w+34,STEPS*rh+86,.6);
   for(let k=1;k<=STEPS;k++){const y=y1-(k-1)*rh,done=run&&k<=cur,next=S.run&&k==cur+1,lost=failK&&(k<=cur||k==failK);
     c.save();if(next){c.shadowColor='#ffb52e';c.shadowBlur=16+6*Math.sin(t*5)}
@@ -235,7 +235,7 @@ function drawReveal(c){
   c.restore();
 }
 function draw(dt){
-  const c=cx;c.setTransform(scale,0,0,scale,0,0);
+  const c=cx;ASFStage.base(c,scale);
   if(shake>.3){shake*=Math.pow(.004,dt);c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake)}
   const k=S.run?S.run.k:reveal?reveal.k:0,a=anim,u=a?clamp((t-a.t0)/(a.dur||1),0,1):1;
   // camera: zoom toward the hoop / goal with every defender beaten
@@ -287,9 +287,9 @@ function draw(dt){
   spr(c,afr,ax,ay,ah,{rot:arot});
   // soccer shot: the ball flies into the goal
   if(a&&a.kind=='finish'&&P()=='sc'&&u>.3){const v=ease((u-.3)/.45),sp=SP.sc,vy=sp.vy*H+8;const bx=W/2+20+(0-20)*v,by=AY-30+(vy-(AY-30))*v-Math.sin(v*Math.PI)*120;ball(c,bx,by,22*(1-.75*v),t*14)}
-  if(a&&a.kind=='finish'&&u>.6){const vy=SP[P()].vy*H,fl=clamp(1-(u-.6)/.4,0,1);c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(W/2,vy,0,W/2,vy,220);g.addColorStop(0,`rgba(255,226,122,${.8*fl})`);g.addColorStop(1,'rgba(255,226,122,0)');c.fillStyle=g;c.fillRect(0,0,W,H);c.restore()}
+  if(a&&a.kind=='finish'&&u>.6){const vy=SP[P()].vy*H,fl=clamp(1-(u-.6)/.4,0,1);c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(W/2,vy,0,W/2,vy,220);g.addColorStop(0,`rgba(255,226,122,${.8*fl})`);g.addColorStop(1,'rgba(255,226,122,0)');c.fillStyle=g;c.fillRect(-ASFStage.X,0,W+2*ASFStage.X,H);c.restore()}
   if(phase=='choose'){const txt=(S.run.k?'POT ':'STARTING POT ')+short(pot())+'  ·  PICK A LANE';if(!$('banner').classList.contains('on'))ASFStage.tag(c,txt,W/2,DY-DH-58,21,'#fff','cyan')}
-  if(phase=='end'&&reveal&&reveal.why=='fail'){c.save();c.globalAlpha=.18;c.fillStyle='#e2273a';c.fillRect(0,0,W,H);c.restore()}
+  if(phase=='end'&&reveal&&reveal.why=='fail'){c.save();c.globalAlpha=.18;c.fillStyle='#e2273a';c.fillRect(-ASFStage.X,0,W+2*ASFStage.X,H);c.restore()}
   drawReveal(c);
   if(phase=='idle'||phase=='end'&&!reveal){ASFStage.tag(c,'PRESS PLAY',W/2,H*.13,30,'#ffd34d','gold')}
   for(let i=floats.length-1;i>=0;i--){const f=floats[i],age=t-f.t0;if(age<0)continue;if(age>1.2){floats.splice(i,1);continue}
@@ -307,7 +307,7 @@ function frame(now){
 }
 
 /* ---------- events ---------- */
-function laneAt(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(y<200||x>W-215)return -1;return x<W/2-90?0:x>W/2+90?2:1}
+function laneAt(e){const [x,y]=ASFStage.toWorld(e,W,H);if(y<200||x>W-215+ASFStage.X*.8)return -1;return x<W/2-90?0:x>W/2+90?2:1}
 $('go').onclick=go;
 cv.addEventListener('pointerdown',e=>{if(phase=='choose'){const l=laneAt(e);if(l>=0)pick(l)}else if(phase=='idle'||phase=='end')go()});
 $('lanes').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.l)};

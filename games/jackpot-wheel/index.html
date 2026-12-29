@@ -6,11 +6,12 @@
 <title>ASF Jackpot Wheel</title>
 <meta name="claude:search" content="ASF Jackpot Wheel, an American Sports Fans free-play prize wheel: a big steel and neon wheel with Bonus Cash segments and the MINI, MINOR, MAJOR and GRAND jackpot segments, shown on chrome jackpot plaques. Ticking pointer, jackpot celebration with ASF gold coins. Daily free spins.">
 <link href="../../shared/fonts/fonts.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="../../shared/shell.css?v=2612297">
+<link rel="stylesheet" href="../../shared/shell.css?v=2612304">
 <style>
 #start{background:linear-gradient(180deg,#030b2400 30%,#030b24e6 62%,#030b24 74%),linear-gradient(90deg,#030b24,#030b2400 14%,#030b2400 86%,#030b24) 50% 0/154vh 80% no-repeat,url(../../shared/img/card_wheel2.jpg) 50% 0/auto 80% no-repeat,#030b24}
+@media(min-aspect-ratio:8/5){#start{background:linear-gradient(180deg,#030b2400 26%,#030b24e0 56%,#030b24 90%),url(../../shared/img/card_wheel2.jpg) 50% 0/cover no-repeat,#030b24}}
 </style>
-<link rel="stylesheet" href="../../shared/stage.css?v=2612297">
+<link rel="stylesheet" href="../../shared/stage.css?v=2612304">
 </head>
 <body>
 <canvas id="led"></canvas>
@@ -52,10 +53,10 @@
   </div>
 </div>
 <script src="../../shared/mgart.js?v=1"></script>
-<script src="../../shared/stage.js?v=2612297"></script>
+<script src="../../shared/stage.js?v=2612304"></script>
 <script src="../../shared/sound.js?v=1"></script>
-<script src="../../shared/coins.js?v=2612297"></script>
-<script src="../../shared/cards.js?v=2612297"></script>
+<script src="../../shared/coins.js?v=2612304"></script>
+<script src="../../shared/cards.js?v=2612304"></script>
 <script src="math.js?v=3"></script>
 <script>
 {
@@ -97,7 +98,7 @@ function ui(){
 /* ---------- layout ---------- */
 let scale=1,dpr=1;
 function resize(){({scale,dpr}=ASFStage.resize())}
-function toScreen(x,y){const r=cv.getBoundingClientRect();return [r.left+x*r.width/W,r.top+y*r.height/H]}
+function toScreen(x,y){return ASFStage.toScreen(x,y,W,H)}
 
 /* ---------- prerendered wheel faces ---------- */
 const TS=2;let texO=null,K=null;const STARR=37,cardsAt=i=>JWM.cardsOf(CFG.OUTER[i][0]),STARD=R-48;
@@ -148,11 +149,11 @@ function landed(){
   play('chime',.7);play('impact',isJ?.9:.4);
   if(isJ){jpFlash[res.jp]=t;celebrate={j:res.jp,amt:c,t0:t+1.3,dur:res.jp>=2?6.5:4.5};setTimeout(()=>play('coins',.8),1300);pay=null}
   else if(c)pay=t+LIT;else idleAt=t+1.1;
-  if(res.cards){const a=sliceAng(),k=cv.getBoundingClientRect().width/W;K.collect(Array.from({length:res.cards},()=>[...toScreen(CX+Math.cos(a)*STARD,CY+Math.sin(a)*STARD),STARR*k]),.45)}
+  if(res.cards){const a=sliceAng(),k=ASFStage.px(W);K.collect(Array.from({length:res.cards},()=>[...toScreen(CX+Math.cos(a)*STARD,CY+Math.sin(a)*STARD),STARR*k]),.45)}
   ui();
 }
 function payOut(){
-  const c=owed,x=c/100,a=sliceAng(),rm=(R+RH)/2,L=(R-RH)*.7,[sx,sy]=toScreen(CX+Math.cos(a)*rm,CY+Math.sin(a)*rm),[ex,ey]=toScreen(CX+Math.cos(a)*(rm+L),CY+Math.sin(a)*(rm+L)),f=clamp(cv.getBoundingClientRect().width/W,.45,1.2);
+  const c=owed,x=c/100,a=sliceAng(),rm=(R+RH)/2,L=(R-RH)*.7,[sx,sy]=toScreen(CX+Math.cos(a)*rm,CY+Math.sin(a)*rm),[ex,ey]=toScreen(CX+Math.cos(a)*(rm+L),CY+Math.sin(a)*(rm+L)),f=clamp(ASFStage.px(W),.45,1.2);
   const n=Math.min(c,Math.round(clamp(8+x*3,8,34)));let k=0;owed=0;pay=null;payT=t;
   ASFCoins.fly(sx,sy,c,{target:ASFStage.wallet($('won')),n,size:Math.max(9,17*f),spread:34*f,gap:Math.min(.05,1/n),line:[ex-sx,ey-sy],onHome:()=>play('pop',.28,1+(k++%8)*.06)});
   play(x>=2?'coins':'kaching',.7);idleAt=t+.9;
@@ -175,7 +176,7 @@ function plaque(c,j,x,y,w){
 }
 function drawBack(c){
   ASFStage.cover(c,ARENA,W,H);
-  c.save();c.globalCompositeOperation='lighter';const rg=c.createRadialGradient(CX,CY,R*.8,CX,CY,RO*1.55);rg.addColorStop(0,`rgba(${celebrate?'255,200,80':'60,150,255'},${.34+.2*ledFlash})`);rg.addColorStop(1,'rgba(40,110,255,0)');c.fillStyle=rg;c.fillRect(0,0,W,H);
+  c.save();c.globalCompositeOperation='lighter';const rg=c.createRadialGradient(CX,CY,R*.8,CX,CY,RO*1.55);rg.addColorStop(0,`rgba(${celebrate?'255,200,80':'60,150,255'},${.34+.2*ledFlash})`);rg.addColorStop(1,'rgba(40,110,255,0)');c.fillStyle=rg;c.fillRect(-ASFStage.X,0,W+2*ASFStage.X,H);
   for(let i=0;i<4;i++){const x=W*(.12+.25*i),a=Math.sin(t*.5+i*1.7)*.3;c.save();c.translate(x,-20);c.rotate(a);const lg=c.createLinearGradient(0,0,0,680);lg.addColorStop(0,celebrate?'rgba(255,211,77,.22)':i%3?'rgba(120,190,255,.13)':'rgba(255,160,70,.12)');lg.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=lg;c.beginPath();c.moveTo(-10,0);c.lineTo(10,0);c.lineTo(110,680);c.lineTo(-110,680);c.fill();c.restore()}c.restore();
 }
 function drawWheel(c,dt){
@@ -220,7 +221,7 @@ function drawCelebrate(c,dt){
   if(!celebrate)return;const k=t-celebrate.t0;if(k<0)return;const D=celebrate.dur,j=celebrate.j,cols=JC[j];
   const u=clamp(k/(D-1.4),0,1),amt=Math.round(celebrate.amt*(1-Math.pow(1-u,2.4))),fade=k>D?clamp(1-(k-D)/.6,0,1):1;
   if(fade<=0){celebrate=null;hitT=t;pay=t+.35;return}
-  c.save();c.globalAlpha=fade;c.fillStyle='rgba(2,6,22,.72)';c.fillRect(0,0,W,H);c.translate(W/2,H*.46);
+  c.save();c.globalAlpha=fade;c.fillStyle='rgba(2,6,22,.72)';c.fillRect(-ASFStage.X,0,W+2*ASFStage.X,H);c.translate(W/2,H*.46);
   c.save();c.rotate(t*.35);for(let i=0;i<20;i++){c.rotate(TAU/20);const rg=c.createLinearGradient(0,0,0,-720);rg.addColorStop(0,cols[0]+'66');rg.addColorStop(1,cols[0]+'00');c.fillStyle=rg;c.beginPath();c.moveTo(0,0);c.lineTo(-55,-720);c.lineTo(55,-720);c.fill()}c.restore();
   const pop=Math.min(1,k*2.5),s=1-Math.pow(1-pop,3);c.scale(.3+.7*s,.3+.7*s);
   c.shadowColor=cols[1];c.shadowBlur=40;
@@ -230,13 +231,13 @@ function drawCelebrate(c,dt){
   if(k<D-1&&Math.random()<dt*(j>=2?6:4)){const [sx,sy]=toScreen(W/2+(Math.random()<.5?-1:1)*(160+Math.random()*260),H*.86);ASFCoins.spray(sx,sy,5)}
 }
 function draw(dt){
-  const c=cx;c.setTransform(scale,0,0,scale,0,0);
+  const c=cx;ASFStage.base(c,scale);
   if(sp){rotO=angleAt(sp);if(t-sp.t0>=sp.dur){sp=null;landed()}}
   if(pay!=null&&t>=pay)payOut();
   if(phase=='win'&&t>=idleAt&&(K.busy()||K.pending())){if(K.pending()&&!ASFCoins.flying.length)K.open();idleAt=t+.05}
   else if(phase=='win'&&t>=idleAt){phase='idle';idleAt=t;ui()}
   drawBack(c);
-  plaque(c,3,154,212,292);plaque(c,1,154,352,258);plaque(c,2,W-154,212,292);plaque(c,0,W-154,352,258);
+  const px=154-ASFStage.X*.45;plaque(c,3,px,212,292);plaque(c,1,px,352,258);plaque(c,2,W-px,212,292);plaque(c,0,W-px,352,258);
   drawWheel(c,dt);drawCelebrate(c,dt);
 }
 function fxFrame(dt){fc.setTransform(dpr,0,0,dpr,0,0);fc.clearRect(0,0,innerWidth,innerHeight);ASFCoins.frame(fc,dt);K.frame(fc,dt)}

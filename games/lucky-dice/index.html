@@ -6,12 +6,12 @@
 <title>ASF Lucky Dice</title>
 <meta name="claude:search" content="ASF Lucky Dice, an American Sports Fans free-play dice board game: throw two 3D dice (ivory with navy pips, red with gold pips) and a navy-and-gold helmet token hops that many tiles around a 24-tile board. Tiles pay Bonus Cash, card packs that open 3 to 5 collectible cards paying by rarity, mystery boxes, a trophy prize and ROLL AGAIN; sport tiles collect football, basketball, soccer, baseball and hockey for the ALL-STAR SET bonus; passing GO pays a lap bonus; doubles multiply the prize. Daily free rolls.">
 <link href="../../shared/fonts/fonts.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="../../shared/shell.css?v=2612297">
+<link rel="stylesheet" href="../../shared/shell.css?v=2612304">
 <style>
 #start{background:linear-gradient(180deg,#030b2400 40%,#030b24cc 72%,#030b24),url(../../shared/img/card_dice.jpg) 50% 40%/cover no-repeat,var(--n3)}
 #cv{touch-action:none}
 </style>
-<link rel="stylesheet" href="../../shared/stage.css?v=2612297">
+<link rel="stylesheet" href="../../shared/stage.css?v=2612304">
 <style>#stage #banner{top:55.5%;width:calc(var(--u)*33)}</style>
 </head>
 <body>
@@ -54,9 +54,9 @@
   </div>
 </div>
 <script src="../../shared/mgart.js?v=1"></script>
-<script src="../../shared/stage.js?v=2612297"></script>
+<script src="../../shared/stage.js?v=2612304"></script>
 <script src="../../shared/sound.js?v=1"></script>
-<script src="../../shared/coins.js?v=2612297"></script>
+<script src="../../shared/coins.js?v=2612304"></script>
 <script src="math.js"></script>
 <script>
 {
@@ -156,8 +156,8 @@ function ui(){
 /* ---------- layout ---------- */
 let scale=1,dpr=1;
 function resize(){({scale,dpr}=ASFStage.resize())}
-function toScreen(x,y){const r=cv.getBoundingClientRect();return [r.left+x*r.width/W,r.top+y*r.height/H]}
-function toBoard(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+function toScreen(x,y){return ASFStage.toScreen(x,y,W,H)}
+function toBoard(e){return ASFStage.toWorld(e,W,H)}
 
 /* ---------- roll ---------- */
 function roll(from,vel){
@@ -250,14 +250,14 @@ function drawCard(c,cd,x,y,sx,front,glow){
 function drawPack(c){
   if(!pk)return;const k=t-pk.t0,n=pk.cards.length,F0=1.35,FD=.42,tEnd=F0+n*FD+2.5;if(k>tEnd+.4){pk=null;return}
   const fade=k>tEnd?clamp(1-(k-tEnd)/.4,0,1):1,cx0=W/2,cy0=H*.46;
-  c.save();c.globalAlpha=fade;c.fillStyle=`rgba(2,6,22,${clamp(k*2,0,1)*.74})`;c.fillRect(0,0,W,H);
+  c.save();c.globalAlpha=fade;c.fillStyle=`rgba(2,6,22,${clamp(k*2,0,1)*.74})`;c.fillRect(-ASFStage.X,0,W+2*ASFStage.X,H);
   if(k<F0){
     const u=clamp(k/.55,0,1),e=1-Math.pow(1-u,3),x=pk.x0+(cx0-pk.x0)*e,y=pk.y0+(cy0-pk.y0)*e-Math.sin(u*Math.PI)*60,sz=80+180*e;
     const sh=k>.55?Math.sin(k*60)*(k-.55)*14:0,gl=k>.55?(k-.55)/.4:0;
     c.save();c.translate(x+sh,y);c.rotate((1-e)*-.5+sh*.004);if(gl>0){c.shadowColor='#ffd34d';c.shadowBlur=60*gl}
     if(k<.95)sprite(c,BRD,4,5,0,0,sz);else{const o=(k-.95)/.4;c.globalAlpha=1-o;c.save();c.beginPath();c.rect(-sz,-sz*.34,sz*2,sz*2);c.clip();c.translate(0,o*120);sprite(c,BRD,4,5,0,0,sz);c.restore();c.save();c.beginPath();c.rect(-sz,-sz,sz*2,sz*.66);c.clip();c.translate(o*40,-o*160);c.rotate(o*.6);sprite(c,BRD,4,5,0,0,sz);c.restore()}
     c.restore();
-    if(k>.95&&k<1.15){c.fillStyle=`rgba(255,246,196,${(1.15-k)*4})`;c.fillRect(0,0,W,H)}
+    if(k>.95&&k<1.15){c.fillStyle=`rgba(255,246,196,${(1.15-k)*4})`;c.fillRect(-ASFStage.X,0,W+2*ASFStage.X,H)}
     if(!pk.torn&&k>.95){pk.torn=true;play('pop',.8,.8);play('impact',.5,1.4)}
   }
   if(k>1.0){
@@ -346,9 +346,9 @@ function drawToken(c){
   if(BRD.naturalWidth){c.translate(x,y+16-z);c.scale(1/sq*.98+.02,sq);c.drawImage(BRD,0,0,256,256,-h/2,-h,h,h)}c.restore();
 }
 function draw(dt){
-  const c=cx;c.setTransform(scale,0,0,scale,0,0);shake*=Math.pow(.0015,dt);if(shake>.3)c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
-  c.fillStyle='#050d2c';c.fillRect(0,0,W,H);
-  ASFStage.cover(c,ARENA,W,H);c.fillStyle='rgba(3,8,30,.35)';c.fillRect(0,0,W,H);
+  const c=cx;ASFStage.base(c,scale);shake*=Math.pow(.0015,dt);if(shake>.3)c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  c.fillStyle='#050d2c';c.fillRect(-ASFStage.X,0,W+2*ASFStage.X,H);
+  ASFStage.cover(c,ARENA,W,H);c.fillStyle='rgba(3,8,30,.35)';c.fillRect(-ASFStage.X,0,W+2*ASFStage.X,H);
   drawBoard(c);
   // playback
   if(phase=='roll'&&rec){pbT+=dt;const f=pbT/rec.fdt,i=Math.min(rec.frames.length-1,Math.floor(f));

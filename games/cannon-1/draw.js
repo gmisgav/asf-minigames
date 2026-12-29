@@ -13,13 +13,22 @@
     if (o.glow) { c.shadowColor = o.glow; c.shadowBlur = 10 } c.fillStyle = col; c.fillText(s, x, y); c.shadowBlur = 0;
   }
   D.txt = txt;
-  D.surface = (c, B, sport) => {
+  D.surface = (c, B, sport, X = 0) => {
     const g = img[sport + 'BG']; c.fillStyle = '#06143a'; c.fillRect(0, 0, B.W, B.H); if (ok(g)) c.drawImage(g, 0, 0, B.W, B.H);
     const v = c.createRadialGradient(B.W / 2, B.H * .45, B.H * .3, B.W / 2, B.H * .5, B.W * .62); v.addColorStop(0, 'rgba(2,8,30,0)'); v.addColorStop(1, 'rgba(2,8,30,.6)'); c.fillStyle = v; c.fillRect(0, 0, B.W, B.H);
     const s = c.createLinearGradient(0, 0, 0, 90); s.addColorStop(0, 'rgba(0,4,18,.75)'); s.addColorStop(1, 'rgba(0,4,18,0)'); c.fillStyle = s; c.fillRect(0, 0, B.W, 90);
     const f = c.createLinearGradient(0, B.H - 150, 0, B.H); f.addColorStop(0, 'rgba(0,4,18,0)'); f.addColorStop(1, 'rgba(0,4,18,.8)'); c.fillStyle = f; c.fillRect(0, B.H - 150, B.W, 150);
     // painted-on ASF letters, like a court logo
     c.save(); c.globalAlpha = .13; c.fillStyle = '#cfe2ff'; c.font = 'italic 120px "Russo One"'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ASF', B.W / 2, B.H * .46); c.restore();
+    // wide screens: side stands beyond the walls the balls bounce off
+    if (X) for (const d of [-1, 1]) {
+      const e = d < 0 ? 0 : B.W, x = d < 0 ? -X : B.W; c.save(); c.beginPath(); c.rect(x, 0, X, B.H); c.clip();
+      c.save(); c.translate(e, 0); c.scale(-1, 1); if (ok(g)) c.drawImage(g, -e, 0, B.W, B.H); c.restore();
+      const q = c.createLinearGradient(e, 0, e + d * X, 0); q.addColorStop(0, 'rgba(3,10,34,.62)'); q.addColorStop(1, 'rgba(3,10,34,.9)'); c.fillStyle = q; c.fillRect(x, 0, X, B.H);
+      if (ok(img.logo)) { const lw = Math.min(X * .74, 170), lh = lw * img.logo.naturalHeight / img.logo.naturalWidth; c.globalAlpha = .85; c.drawImage(img.logo, e + d * X / 2 - lw / 2, B.H / 2 - lh / 2, lw, lh); c.globalAlpha = 1 }
+      const m = c.createLinearGradient(e, 0, e + d * 12, 0); m.addColorStop(0, '#f2f6ff'); m.addColorStop(.4, '#8e9cc0'); m.addColorStop(1, '#2a3558'); c.fillStyle = m; c.fillRect(d < 0 ? e - 12 : e, 0, 12, B.H);
+      c.fillStyle = '#5fd6ff'; c.shadowColor = '#36c3ff'; c.shadowBlur = 14; c.fillRect(e + d * 6 - 1.5, 26, 3, B.H - 52); c.restore();
+    }
   };
   D.rail = (c, B) => {
     const w = B.railHalf(), x = B.W / 2 - w, y = B.CY - 9, h = 18;

@@ -9,7 +9,50 @@ const sheets={},joined=new Map();
 function sheet(col){if(!sheets[col]){sheets[col]=new Image();sheets[col].src=B+'mg/plates_'+col+'.webp?v=1'}return sheets[col]}
 for(const c of ['gold','green','red','cyan','purple'])sheet(c);
 const CORNER={strip:[62,60],hex:[108,109],tag:[36,40],panel:[62,62],tile:[44,60]};
+// Wide screens: the frame is cut in two flat places and grows between its corners, and the game gets X extra units of
+// court on each side (world x runs from -X to W+X), so nothing is stretched and no empty strips are left beside the stage.
+document.head.append(el('style',{},`html[data-w] #frame{visibility:hidden}#frameW{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}html[data-w] #frameW{display:block}
+html[data-w] #glow{left:calc(var(--u)*3.6);right:calc(var(--u)*3.6)}
+html[data-w] #title{left:calc(var(--u)*31 + var(--e));right:calc(var(--u)*31 + var(--e))}
+html[data-w] #info{left:calc(var(--u)*29 + var(--e));right:calc(var(--u)*29 + var(--e))}
+html[data-w] #pl{left:calc(var(--u)*12.8);width:calc(var(--u)*17.4 + var(--e));align-items:center}
+html[data-w] #pr{left:calc(var(--u)*72 + var(--e)*1.5);width:calc(var(--u)*20)}
+html[data-w] #hud,html[data-w] #stage #bar{left:calc(var(--u)*3.4);right:calc(var(--u)*25.8)}
+html[data-w] #fire,html[data-w] #stage [data-plate]{left:calc(var(--u)*74.75 + var(--e)*2);width:calc(var(--u)*21.6)}`));
+// iOS reports the new size and notch margins only when a turn of the screen ends, after 'resize': measure again
+{const again=()=>[80,350,800].forEach(t=>setTimeout(()=>dispatchEvent(new Event('resize')),t));addEventListener('resize',e=>e.isTrusted&&again());addEventListener('load',again)}
+// phones: the buttons in the bar are low, so a tap just beside one counts for the nearest
+addEventListener('pointerup',e=>{const t=e.target;if(innerHeight>520||!document.documentElement.dataset.w||!(t===document.body||t===document.documentElement||['stage','bar','hud','frameW','glow'].includes(t.id)))return;
+  let best=16,hit;for(const b of document.querySelectorAll('#bar button,#bar a,#hud button,#hud a,#fire,#cash,[data-plate],[data-plate] button')){if(b.disabled||!b.offsetWidth||(b.dataset.plate!==undefined&&!b.matches('button')))continue;const r=b.getBoundingClientRect(),d=Math.hypot(Math.max(r.left-e.clientX,0,e.clientX-r.right),Math.max(r.top-e.clientY,0,e.clientY-r.bottom));if(d<best){best=d;hit=b}}
+  hit&&hit.click()});
+let fw,probe,X=0;const CUT=[540,40,1740,24];
+function growFrame(w,h,e,dpr,out){
+  const im=$('frame');if(!fw){fw=el('canvas',{id:'frameW'});im.before(fw)}
+  const go=()=>{const o=Math.round(out*dpr);fw.style.left=-o/dpr+'px';fw.style.width=`calc(100% + ${2*o/dpr}px)`;fw.width=Math.round((w+2*e)*dpr)+2*o;fw.height=Math.round(h*dpr);const c=fw.getContext('2d'),k=w/SG[0]*dpr,E=e*dpr,nk=im.naturalWidth/SG[0],[a,aw,b,bw]=CUT;c.imageSmoothingQuality='high';
+    // source column, its width, target width
+    let x=o;for(const [sx,sw,tw] of [[0,a,a*k],[a,aw,aw*k+E],[a+aw,b-a-aw,(b-a-aw)*k],[b,bw,bw*k+E],[b+bw,SG[0]-b-bw,(SG[0]-b-bw)*k]]){const x0=Math.round(x),x1=Math.round(x+=tw);c.drawImage(im,sx*nk,0,sw*nk,im.naturalHeight,x0,0,x1-x0,fw.height)}
+    // the strip beside the stage (round corners, notch): the stadium goes on, mirrored and out of focus
+    if(o){const t=el('canvas'),n=Math.min(70,out/w*SG[0])*nk,C=t.getContext('2d');t.width=10;t.height=60;c.save();
+      for(const d of [0,1]){C.setTransform(1,0,0,1,0,0);C.drawImage(im,d?im.naturalWidth-n:0,0,n,im.naturalHeight,0,0,10,60);C.fillStyle='rgba(3,11,36,.35)';C.fillRect(0,0,10,60);
+        const v=Math.round(9*dpr),q=el('canvas'),Q=q.getContext('2d');q.width=o+v;q.height=fw.height;Q.imageSmoothingQuality='high';   // v: soft overlap with the stage
+        if(d)Q.setTransform(-1,0,0,1,o+v,0);Q.save();Q.setTransform(-1,0,0,1,o+v,0);Q.drawImage(t,.5,.5,9,59,0,0,o+v,fw.height);Q.restore();
+        const f=Q.createLinearGradient(o-v*.4,0,o+v,0);f.addColorStop(0,'#000');f.addColorStop(1,'#0000');Q.globalCompositeOperation='destination-in';Q.fillStyle=f;Q.fillRect(0,0,o+v,fw.height);c.setTransform(1,0,0,1,0,0);c.drawImage(q,d?fw.width-o-v:0,0)}c.restore()}};
+  im.complete&&im.naturalWidth?go():im.addEventListener('load',go,{once:true});
+}
 const S=window.ASFStage={
+  get X(){return X},
+  // extra room in css px on each side of a stage w wide; W = the game's own width
+  wide(w,h,vw,tall,W,dpr){
+    if(!probe){probe=el('div',{style:'position:fixed;visibility:hidden;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)'});document.body.append(probe)}
+    const q=getComputedStyle(probe),safe=Math.max(parseFloat(q.paddingLeft)||0,parseFloat(q.paddingRight)||0);
+    let e=tall?0:Math.min(w*.22,(vw-w)/2-safe*.5);if(e<6)e=0;const r=document.documentElement;if(e)r.dataset.w=1;else delete r.dataset.w;
+    $('stage').style.setProperty('--e',e+'px');X=e/((HOLE[2]*w/SG[0]+2)/W);if(e){const g=(vw-w)/2-e;growFrame(w,h,e,dpr,g<90?Math.max(0,g):0)}return e},
+  // canvas transform and pointer maths that know about the extra room
+  base(c,s,sx=0){c.setTransform(s,0,0,s,(X+sx)*s,0)},
+  px(W){return cv.getBoundingClientRect().width/(W+2*X)},
+  toScreen(x,y,W,H){const r=cv.getBoundingClientRect();return [r.left+(x+X)*r.width/(W+2*X),r.top+y*r.height/H]},
+  toWorld(ev,W,H){const r=cv.getBoundingClientRect();return [(ev.clientX-r.left)*(W+2*X)/r.width-X,(ev.clientY-r.top)*H/r.height]},
+  use(canvas){cv=canvas},
   mount(o){
     O=o;cv=$('cv');fx=$('fx');const st=el('div',{id:'stage'});document.body.prepend(st);
     st.append(cv,glow=el('div',{id:'glow'}),el('img',{id:'frame',src:B+'lingo/frame.webp?v=1',alt:''}),
@@ -33,13 +76,13 @@ const S=window.ASFStage={
   resize(){
     const dpr=Math.min(2,window.devicePixelRatio||1),vw=innerWidth,vh=innerHeight,ar=SG[0]/SG[1],w=Math.min(vw,vh*ar),h=w/ar,gut=(vw-w)/2;
     const tall=vh-h>190,small=w<760,y=tall?Math.min((vh-h)*.3,Math.max(0,(vh-h-(small?330:0))*.5)):(vh-h)/2,st=$('stage').style;
-    st.width=w+'px';st.height=h+'px';st.left=gut+'px';st.top=y+'px';st.setProperty('--u',w/100+'px');
-    const k=w/SG[0],bw=HOLE[2]*k+2,bh=HOLE[3]*k+2;
+    st.setProperty('--u',w/100+'px');const e=S.wide(w,h,vw,tall,O.W,dpr);st.width=w+2*e+'px';st.height=h+'px';st.left=gut-e+'px';st.top=y+'px';
+    const k=w/SG[0],bw=HOLE[2]*k+2+2*e,bh=HOLE[3]*k+2;
     Object.assign(cv.style,{left:HOLE[0]*k-1+'px',top:HOLE[1]*k-1+'px',width:bw+'px',height:bh+'px'});cv.width=Math.round(bw*dpr);cv.height=Math.round(bh*dpr);
     fx.width=vw*dpr;fx.height=vh*dpr;fx.style.width=vw+'px';fx.style.height=vh+'px';
-    mode=small?(tall?'tall':gut>62?'side':'small'):'';document.documentElement.dataset.m=mode;
+    mode=small?(tall?'tall':gut-e>62?'side':'small'):'';document.documentElement.dataset.m=mode;
     pad.style.top=y+h+6+'px';if(mode=='side'){const s=ts=Math.min(92,gut-20);Object.assign(thumb.style,{width:s+'px',height:s+'px',left:vw-gut+(gut-s)/2+'px',top:vh-s-16+'px'})}
-    memo={};return {scale:cv.width/O.W,dpr};
+    memo={};return {scale:cv.width/(O.W+2*X),dpr};
   },
   set(id,html){if(memo[id]!==html){memo[id]=html;$(id).innerHTML=html}},
   left(l,v){S.set('plL',l);S.set('plV',v);S.snug()},
@@ -82,7 +125,7 @@ const S=window.ASFStage={
       if(joined.size>160)joined.clear();joined.set(key,p)}
     c.drawImage(p,x,y,w,h);
   },
-  cover(c,im,W,H,dx=0){if(!im.naturalWidth){c.fillStyle='#050d2c';c.fillRect(0,0,W,H);return}const k=Math.max(W/im.naturalWidth,H/im.naturalHeight)*(dx?1.02:1),w=im.naturalWidth*k,h=im.naturalHeight*k;c.drawImage(im,(W-w)/2+dx,(H-h)/2,w,h)},
+  cover(c,im,W,H,dx=0){const V=W+2*X;if(!im.naturalWidth){c.fillStyle='#050d2c';c.fillRect(-X,0,V,H);return}const k=Math.max(V/im.naturalWidth,H/im.naturalHeight)*(dx?1.02:1),w=im.naturalWidth*k,h=im.naturalHeight*k;c.drawImage(im,(W-w)/2+dx,(H-h)/2,w,h)},
   load(...cols){cols.forEach(sheet)}
 };
 })();

@@ -6,11 +6,11 @@
 <title>Big Kick</title>
 <meta name="claude:search" content="Big Kick, an American Sports Fans (ASF) crash mini game: a kicker boots a football that flies further and further over the field, past the goal posts, out of the stadium and into space while its Bonus Cash prize grows. Press Stop to lock the prize before the ball explodes. Free play with daily kicks, auto stop, history of recent explosions, ASF chrome frame.">
 <link href="../../shared/fonts/fonts.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="../../shared/shell.css?v=2612297">
+<link rel="stylesheet" href="../../shared/shell.css?v=2612304">
 <style>
 #start{background:linear-gradient(180deg,#030b2400 40%,#030b24cc 72%,#030b24),url(../../shared/img/actors/foot_idle.webp) 50% 4vh/auto 92% no-repeat,url(../../shared/img/stadium.jpg) 50% 60%/cover no-repeat,var(--n3)}
 </style>
-<link rel="stylesheet" href="../../shared/stage.css?v=2612297">
+<link rel="stylesheet" href="../../shared/stage.css?v=2612304">
 <style>#stage #banner{top:77%}</style>
 </head>
 <body>
@@ -54,11 +54,11 @@
   </div>
 </div>
 <script src="../../shared/mgart.js?v=1"></script>
-<script src="../../shared/stage.js?v=2612297"></script>
+<script src="../../shared/stage.js?v=2612304"></script>
 <script src="../../shared/players.js"></script>
 <script src="../../shared/sprites.js"></script>
 <script src="../../shared/sound.js?v=1"></script>
-<script src="../../shared/coins.js?v=2612297"></script>
+<script src="../../shared/coins.js?v=2612304"></script>
 <script src="math.js"></script>
 <script>
 {
@@ -111,7 +111,7 @@ function actBtn(){
 /* ---------- layout ---------- */
 let scale=1,dpr=1;
 function resize(){({scale,dpr}=ASFStage.resize())}
-function toScreen(x,y){const r=cv.getBoundingClientRect();return [r.left+(x-camX)*r.width/W,r.top+y*r.height/H]}
+function toScreen(x,y){return ASFStage.toScreen(x-camX,y,W,H)}
 
 /* ---------- play ---------- */
 function kick(){
@@ -166,11 +166,12 @@ const yd=x=>(x-TEE)/PXY;
 function mix(a,b,k){k=Math.max(0,Math.min(1,k));const p=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const A=p(a),B=p(b);return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*k)).join(',')})`}
 function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
 function drawScene(c){
+  const X=ASFStage.X,V=W+2*X;
   const d=yd(camX+430),space=Math.max(0,Math.min(1,(d-170)/90));
-  const g=c.createLinearGradient(0,0,0,GY);g.addColorStop(0,mix('#0a2470','#02030c',space));g.addColorStop(1,mix('#1b4fb0','#120a3a',space));c.fillStyle=g;c.fillRect(0,0,W,GY);
-  for(const s of STARS){c.globalAlpha=(.25+space*.75)*(.6+.4*Math.sin(t*2+s.p));c.fillStyle='#fff';c.beginPath();c.arc((s.x-camX*.05%W+W)%W,s.y,s.r,0,7);c.fill()}c.globalAlpha=1;
+  const g=c.createLinearGradient(0,0,0,GY);g.addColorStop(0,mix('#0a2470','#02030c',space));g.addColorStop(1,mix('#1b4fb0','#120a3a',space));c.fillStyle=g;c.fillRect(-X,0,V,GY);
+  for(const s of STARS){c.globalAlpha=(.25+space*.75)*(.6+.4*Math.sin(t*2+s.p));c.fillStyle='#fff';c.beginPath();c.arc((s.x*V/W-camX*.05%V+V)%V-X,s.y,s.r,0,7);c.fill()}c.globalAlpha=1;
   const layer=(img,par,al)=>{if(!img.naturalWidth||al<=0)return;const sh=GY-30,sw=img.naturalWidth*sh/img.naturalHeight,off=camX*par;c.save();c.globalAlpha=al;
-    for(let i=Math.floor(off/sw);i*sw-off<W;i++){const x=i*sw-off;if(i%2){c.save();c.translate(x+sw,0);c.scale(-1,1);c.drawImage(img,0,0,sw,sh);c.restore()}else c.drawImage(img,x,0,sw,sh)}c.restore()};
+    for(let i=Math.floor((off-X)/sw);i*sw-off<W+X;i++){const x=i*sw-off;if(i&1){c.save();c.translate(x+sw,0);c.scale(-1,1);c.drawImage(img,0,0,sw,sh);c.restore()}else c.drawImage(img,x,0,sw,sh)}c.restore()};
   layer(SPACE,.04,space);
   // city skyline after the stadium
   const city=Math.max(0,Math.min(1,(d-108)/26))*(1-space);
@@ -179,37 +180,37 @@ function drawScene(c){
   const stX0=-camX*.6,stEnd=TEE+130*PXY-camX*.6*1;
   const stadA=1-Math.max(0,Math.min(1,(d-112)/26));c.save();c.globalAlpha=stadA;if(stadA>0){
   if(STAD.naturalWidth){const sh=GY-30,sw=STAD.naturalWidth*sh/STAD.naturalHeight,off=camX*.6;
-    for(let i=Math.floor(off/sw);i*sw-off<W;i++){const x=i*sw-off;c.save();if(i%2){c.translate(x+sw,0);c.scale(-1,1);c.drawImage(STAD,0,0,sw,sh)}else c.drawImage(STAD,x,0,sw,sh);c.restore()}
+    for(let i=Math.floor((off-X)/sw);i*sw-off<W+X;i++){const x=i*sw-off;c.save();if(i&1){c.translate(x+sw,0);c.scale(-1,1);c.drawImage(STAD,-.6,0,sw+1.2,sh)}else c.drawImage(STAD,x-.6,0,sw+1.2,sh);c.restore()}
     // ASF LED ribbon board along the wall
-    const by=sh-50;c.fillStyle='#04102e';c.fillRect(0,by,W,40);c.fillStyle='#aab8d8';c.fillRect(0,by-3,W,4);c.fillRect(0,by+37,W,4);c.save();c.shadowColor='#36c3ff';c.shadowBlur=12;c.fillStyle='#7fe0ff';c.fillRect(0,by+2,W,2);c.fillRect(0,by+34,W,2);c.restore();
-    if(logo.naturalWidth){const lh=32,lw=logo.naturalWidth*lh/logo.naturalHeight,gap=300,o2=off%gap;for(let x=-o2;x<W;x+=gap){c.drawImage(logo,x+20,by+5,lw,lh);c.fillStyle='#ffd34d';c.font='italic 18px "Russo One"';c.textAlign='left';c.textBaseline='middle';c.fillText('BIG KICK',x+30+lw,by+21)}}
-    const fl=.12+.08*Math.sin(t*3);c.fillStyle=`rgba(255,255,255,${fl*.4})`;c.fillRect(0,by+3,W,34)}
-  else{c.fillStyle='#14275e';c.fillRect(0,330,W,GY-350)}}
+    const by=sh-50;c.fillStyle='#04102e';c.fillRect(-X,by,V,40);c.fillStyle='#aab8d8';c.fillRect(-X,by-3,V,4);c.fillRect(-X,by+37,V,4);c.save();c.shadowColor='#36c3ff';c.shadowBlur=12;c.fillStyle='#7fe0ff';c.fillRect(-X,by+2,V,2);c.fillRect(-X,by+34,V,2);c.restore();
+    if(logo.naturalWidth){const lh=32,lw=logo.naturalWidth*lh/logo.naturalHeight,gap=300,o2=off%gap;for(let x=-o2-gap*Math.ceil(X/gap);x<W+X;x+=gap){c.drawImage(logo,x+20,by+5,lw,lh);c.fillStyle='#ffd34d';c.font='italic 18px "Russo One"';c.textAlign='left';c.textBaseline='middle';c.fillText('BIG KICK',x+30+lw,by+21)}}
+    const fl=.12+.08*Math.sin(t*3);c.fillStyle=`rgba(255,255,255,${fl*.4})`;c.fillRect(-X,by+3,V,34)}
+  else{c.fillStyle='#14275e';c.fillRect(-X,330,V,GY-350)}}
   c.restore();
   // night grade: navy at the top and the sides, floodlight haze in the middle
-  {const ng=c.createLinearGradient(0,0,0,GY-30);ng.addColorStop(0,'rgba(3,10,40,.62)');ng.addColorStop(.5,'rgba(4,16,60,.18)');ng.addColorStop(1,'rgba(3,10,40,.4)');c.fillStyle=ng;c.fillRect(0,0,W,GY-30);}
+  {const ng=c.createLinearGradient(0,0,0,GY-30);ng.addColorStop(0,'rgba(3,10,40,.62)');ng.addColorStop(.5,'rgba(4,16,60,.18)');ng.addColorStop(1,'rgba(3,10,40,.4)');c.fillStyle=ng;c.fillRect(-X,0,V,GY-30);}
   // turf with distance markers
-  const tg=c.createLinearGradient(0,GY-30,0,H);tg.addColorStop(0,'#2a9a4a');tg.addColorStop(1,'#14552a');c.fillStyle=tg;c.fillRect(0,GY-30,W,H-GY+30);
-  if(TURF.naturalWidth){const th=H-GY+30,tw=TURF.naturalWidth*th/TURF.naturalHeight*2.5,o=camX%tw;for(let x=-o;x<W;x+=tw)c.drawImage(TURF,x,GY-30,tw+1,th);const sh2=c.createLinearGradient(0,GY-30,0,H);sh2.addColorStop(0,'rgba(0,8,20,.62)');sh2.addColorStop(.45,'rgba(0,14,20,.22)');sh2.addColorStop(1,'rgba(0,8,20,.45)');c.fillStyle=sh2;c.fillRect(0,GY-30,W,th)}
+  const tg=c.createLinearGradient(0,GY-30,0,H);tg.addColorStop(0,'#2a9a4a');tg.addColorStop(1,'#14552a');c.fillStyle=tg;c.fillRect(-X,GY-30,V,H-GY+30);
+  if(TURF.naturalWidth){const th=H-GY+30,tw=TURF.naturalWidth*th/TURF.naturalHeight*2.5,o=camX%tw;for(let x=-o-tw*Math.ceil(X/tw);x<W+X;x+=tw)c.drawImage(TURF,x,GY-30,tw+1,th);const sh2=c.createLinearGradient(0,GY-30,0,H);sh2.addColorStop(0,'rgba(0,8,20,.62)');sh2.addColorStop(.45,'rgba(0,14,20,.22)');sh2.addColorStop(1,'rgba(0,8,20,.45)');c.fillStyle=sh2;c.fillRect(-X,GY-30,V,th)}
   // field markings in one perspective: lines converge to a vanishing point above the stands,
   // numbers are painted flat on the grass, straddling their 10-yard line like a real field
   const F0=GY-30,FD=H-F0,PX=(xn,y)=>{const k=(y-F0)/FD;return W/2+(xn-W/2)*(.8+.2*k)};
   const quad=(xn,w,y0,y1)=>{c.beginPath();c.moveTo(PX(xn-w,y0),y0);c.lineTo(PX(xn+w,y0),y0);c.lineTo(PX(xn+w,y1),y1);c.lineTo(PX(xn-w,y1),y1);c.closePath();c.fill()};
-  c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.moveTo(0,F0+3);c.lineTo(W,F0+3);c.lineTo(W,F0+6);c.lineTo(0,F0+6);c.fill();
-  for(let yv=Math.max(0,Math.floor(yd(camX)/5)*5-10);yv<yd(camX+W)+12;yv++){const xn=TEE+yv*PXY-camX;
+  c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.moveTo(-X,F0+3);c.lineTo(W+X,F0+3);c.lineTo(W+X,F0+6);c.lineTo(-X,F0+6);c.fill();
+  for(let yv=Math.max(0,Math.floor(yd(camX-X*1.3)/5)*5-10);yv<yd(camX+W+X*1.3)+12;yv++){const xn=TEE+yv*PXY-camX;
     if(yv%5==0){c.fillStyle=yv%10?'rgba(255,255,255,.55)':'rgba(255,255,255,.92)';quad(xn,yv%10?1.6:2.4,F0+6,H)}
     else{c.fillStyle='rgba(255,255,255,.5)';quad(xn,1.1,F0+8,F0+16);quad(xn,1.4,H-14,H-4)}}
-  for(let yv=10;yv<=yd(camX+W)+12;yv+=10){const xn=TEE+yv*PXY-camX,v=yv<=50?yv:Math.max(0,100-yv);if(xn<-80||xn>W+80||yv>100)continue;
+  for(let yv=10;yv<=yd(camX+W+X*1.3)+12;yv+=10){const xn=TEE+yv*PXY-camX,v=yv<=50?yv:Math.max(0,100-yv);if(xn<-80-X*1.3||xn>W+80+X*1.3||yv>100)continue;
     const y=H-40,sx=.8+.2*(y-F0)/FD,dx=(xn-W/2)*.2/FD;  // dx = line slant (px of x per px of y)
     c.save();c.translate(PX(xn,y),y);c.transform(sx,0,-dx*0+0,1,0,0);c.transform(1,0,dx,1,0,0);c.scale(1,.62);
     c.font='700 44px Oswald';c.textBaseline='middle';c.fillStyle='rgba(255,255,255,.9)';const str=String(v);
     if(str.length==2){c.textAlign='right';c.fillText(str[0],-7,0);c.textAlign='left';c.fillText(str[1],7,0)}else{c.textAlign='center';c.fillText(str,0,0)}
     c.restore()}
   // goal posts at 110 yards
-  const gx=TEE+110*PXY-camX;if(gx>-80&&gx<W+80){c.fillStyle='#ffd34d';c.strokeStyle='#8a5a00';c.lineWidth=2;
+  const gx=TEE+110*PXY-camX;if(gx>-80-X&&gx<W+X+80){c.fillStyle='#ffd34d';c.strokeStyle='#8a5a00';c.lineWidth=2;
     rr(c,gx-5,GY-150,10,150,3);c.fill();c.stroke();rr(c,gx-70,GY-158,140,10,4);c.fill();c.stroke();rr(c,gx-70,GY-340,9,190,3);c.fill();c.stroke();rr(c,gx+61,GY-340,9,190,3);c.fill();c.stroke();}
   // tee
-  if(TEE-camX>-40){c.fillStyle='#f5b821';c.beginPath();c.moveTo(TEE-camX-9,GY);c.lineTo(TEE-camX+9,GY);c.lineTo(TEE-camX+4,GY-9);c.lineTo(TEE-camX-4,GY-9);c.closePath();c.fill()}
+  if(TEE-camX>-40-X){c.fillStyle='#f5b821';c.beginPath();c.moveTo(TEE-camX-9,GY);c.lineTo(TEE-camX+9,GY);c.lineTo(TEE-camX+4,GY-9);c.lineTo(TEE-camX-4,GY-9);c.closePath();c.fill()}
 }
 function drawHUD(c){
   // prize readout
@@ -229,7 +230,7 @@ function drawHUD(c){
     c.font='600 19px Oswald';c.fillStyle='#cfe0ff';c.fillText('Prize starts at '+money(CFG.BASE)+' and keeps growing'+(S.auto?' · auto stop ×'+S.auto:''),W/2,y+22);c.restore()}
 }
 function draw(dt){
-  const c=cx;c.setTransform(scale,0,0,scale,0,0);
+  const c=cx;ASFStage.base(c,scale);
   const sh=shake>0?shake*14:0;shake=Math.max(0,shake-dt*1.8);c.translate((Math.random()-.5)*sh,(Math.random()-.5)*sh);
   // flight
   if(phase=='fly'){const tf=t-ph0;m=Math.min(BKM.at(CFG,tf),crashAt);
@@ -281,7 +282,7 @@ function draw(dt){
       else if(p.kind=='dust'){c.fillStyle=`rgba(255,250,235,${1-k})`;c.beginPath();c.arc(p.x-camX,p.y,p.r,0,7);c.fill()}
       else if(p.kind=='leather'){c.save();c.translate(p.x-camX,p.y);c.rotate(p.t*8);c.fillStyle='#8a4520';c.globalAlpha=1-k;c.fillRect(-p.r,-p.r*.6,p.r*2,p.r*1.2);c.restore()}
       else{c.save();c.globalCompositeOperation='lighter';c.globalAlpha=1-k;c.fillStyle=p.c;c.beginPath();c.arc(p.x-camX,p.y,p.r*(1-k*.6),0,7);c.fill();c.restore()}}}
-  c.setTransform(scale,0,0,scale,0,0);drawHUD(c);
+  ASFStage.base(c,scale);drawHUD(c);
 }
 
 /* ---------- loop ---------- */
