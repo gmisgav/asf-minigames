@@ -2,7 +2,7 @@
 // A layout is pure data. Prizes are in stakes (1 = one entry fee). Cups: number, 0 = no win, 'B2' = +2 balls, 'JP' = jackpot.
 // Items: {kind, shape, x, y, r, rot, v, color}. v means: ball = how many, cash = stakes paid, mult = times, bump = repel force 0-100.
 (function (root) {
-  const KEY = 'asf_lingo_cfg', SAVED = 'asf_lingo_layouts';
+  const KEY = 'asf_lingo_sports', OLD = 'asf_lingo_cfg', SAVED = 'asf_lingo_layouts';
   const KINDS = {
     ball: { name: 'Extra balls', color: 'green', v: 1, min: 1, max: 10, step: 1, unit: 'balls', shape: 'circle' },
     cash: { name: 'Bonus Cash', color: 'gold', v: 0.5, min: 0, max: 1000, step: 0.1, unit: '× stake', shape: 'hex' },
@@ -22,10 +22,10 @@
     classic: mk('Classic', [5, 0.5, 0.2, 0.1, 0.05, 0.05, 0.1, 0.2, 0.5, 5], [18, 2, 0.5, 0.2, 0.1, 0.1, 0.2, 0.5, 2, 18], [
       I('pot', 318, 300, 50), I('mult', 834, 300, 44), I('ball', 576, 386, 34),
       I('card', 432, 200, 27), I('card', 720, 200, 27), I('bump', 436, 428, 32), I('bump', 716, 428, 32), ...GUARD]),
-    jackpot: mk('Jackpot targets', ['JP', 'B2', 0.5, 0.2, 0.1, 0.2, 0.5, 'B2', 'JP'], ['JP', 'B2', 3, 1.5, 0.5, 1.5, 3, 'B2', 'JP'], [
+    jackpot: mk('Jackpot targets', ['JP', 'B2', 0.6, 0.2, 0.1, 0.2, 0.6, 'B2', 'JP'], ['JP', 'B2', 3, 1.5, 0.5, 1.5, 3, 'B2', 'JP'], [
       I('target', 320, 300, 34), I('target', 576, 340, 40), I('target', 832, 300, 34), I('card', 432, 200, 27), I('card', 720, 200, 27), ...GUARD], { JP: 15 }),
-    bumpers: mk('Bumper party', [3, 0.5, 0.2, 0.1, 0.1, 0.1, 0.1, 0.2, 0.5, 3], [9, 2, 0.8, 0.3, 0.4, 0.4, 0.3, 0.8, 2, 9], [
-      I('ball', 236, 320, 34), I('mult', 916, 320, 30), I('cash', 576, 240, 38, { v: 0.2 }), I('bump', 400, 250, 40, { shape: 'tri', color: 'cyan' }), I('bump', 752, 250, 40, { shape: 'tri', color: 'cyan' }),
+    bumpers: mk('Bumper party', [3, 0.6, 0.2, 0.1, 0.1, 0.1, 0.1, 0.2, 0.6, 3], [9, 2, 0.8, 0.3, 0.3, 0.3, 0.3, 0.8, 2, 9], [
+      I('cash', 236, 320, 36, { v: 0.2 }), I('mult', 916, 320, 30), I('ball', 576, 240, 30), I('bump', 400, 250, 40, { shape: 'tri', color: 'cyan' }), I('bump', 752, 250, 40, { shape: 'tri', color: 'cyan' }),
       I('bump', 576, 400, 70, { shape: 'bar', v: 70 }), I('bump', 330, 410, 30, { shape: 'dome', v: 70 }), I('bump', 822, 410, 30, { shape: 'dome', v: 70 }), I('card', 576, 160, 24), ...GUARD]),
   };
   const num = (v, a, b, d) => { v = typeof v == 'boolean' || v === '' || v == null ? NaN : +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d };
@@ -43,12 +43,30 @@
       ROUND: Math.round(num(o.ROUND, 1, 100, 10)), GROUND: Math.round(num(o.GROUND, 1, 100, 5)), GPRICE: num(o.GPRICE, .1, 1000, 2.5),
     };
   }
-  const enc = c => btoa(unescape(encodeURIComponent(JSON.stringify(c)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const dec = s => { try { return clean(JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))))) } catch (e) { return null } };
+  const b64 = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const un64 = s => { try { return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))))) } catch (e) { return null } };
+  // links carry items as short rows [kind, shape, x, y, r, rot, v, color] so three screens still fit in one message
+  const KN = Object.keys(KINDS), row = i => [KN.indexOf(i.kind), SHAPES.indexOf(i.shape), i.x, i.y, i.r, i.rot, i.v, COLORS.indexOf(i.color)].map(v => Math.round(v * 100) / 100);
+  const pack = c => Object.assign({}, c, { ITEMS: c.ITEMS.map(row) });
+  const unpack = o => clean(o && Array.isArray(o.ITEMS) ? Object.assign({}, o, { ITEMS: o.ITEMS.map(i => Array.isArray(i) ? { kind: KN[i[0]], shape: SHAPES[i[1]], x: i[2], y: i[3], r: i[4], rot: i[5], v: i[6], color: COLORS[i[7]] } : i) }) : o);
+  const enc = c => b64(pack(c)), dec = s => unpack(un64(s));
   const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') } catch (e) { return null } };
-  const L = { KEY, SAVED, KINDS, SHAPES, COLORS, PRESETS, DEFAULT: PRESETS.classic, clean, enc, dec, read };
-  // what this page plays: a play link (#l=...) wins, then the layout applied in this browser, then the default
-  L.active = () => { const h = typeof location != 'undefined' && /[#&]l=([\w-]+)/.exec(location.hash); let c = h && dec(h[1]); if (c) return { cfg: c, src: 'link' };
-    c = clean(read(KEY)); return c ? { cfg: c, src: 'browser' } : { cfg: clean(L.DEFAULT), src: 'default' } };
+  const sig = c => JSON.stringify(Object.assign({}, clean(c), { NAME: '' }));
+  const L = { KEY, OLD, SAVED, KINDS, SHAPES, COLORS, PRESETS, DEFAULT: PRESETS.classic, clean, enc, dec, read, sig };
+
+  /* ---------- one screen per sport ---------- */
+  L.SPORTS = { basketball: { name: 'Basketball', screen: 'classic' }, football: { name: 'Football', screen: 'jackpot' }, soccer: { name: 'Soccer', screen: 'bumpers' } };
+  const own = o => { const r = {}; for (const s in L.SPORTS) { const c = o && typeof o == 'object' && Object.hasOwn(o, s) && clean(o[s]); if (c) r[s] = c } return r };
+  L.home = s => clean(PRESETS[L.SPORTS[s].screen]);
+  // screens chosen in this browser: { sport: layout }, only for sports that differ from the ready-made choice.
+  // Before sports had their own screens there was one applied layout; it lives on as the basketball screen.
+  L.chosen = () => { const m = read(KEY); return m ? own(m) : own({ basketball: read(OLD) }) };
+  L.choose = (s, c) => { const m = L.chosen(); if (c && sig(c) != sig(L.home(s))) m[s] = clean(c); else delete m[s]; localStorage.setItem(KEY, JSON.stringify(m)) };
+  L.encAll = m => { const o = {}; for (const s in own(m)) o[s] = pack(clean(m[s])); return b64(o) };
+  // what each sport plays. A link wins: #l= one screen on every sport, #s= a screen per sport. Then this browser's choices, then the ready-made ones.
+  L.boards = () => { const h = typeof location != 'undefined' ? location.hash : '', one = /[#&]l=([\w-]+)/.exec(h), all = /[#&]s=([\w-]+)/.exec(h), out = {};
+    const c1 = one && dec(one[1]), o = all && un64(all[1]), set = o && typeof o == 'object' ? own(Object.fromEntries(Object.entries(o).map(([s, c]) => [s, unpack(c)]))) : null, mine = c1 || set ? {} : L.chosen();
+    for (const s in L.SPORTS) out[s] = c1 ? { cfg: c1, src: 'link' } : set ? { cfg: set[s] || L.home(s), src: 'link' } : mine[s] ? { cfg: mine[s], src: 'browser' } : { cfg: L.home(s), src: 'default' };
+    return out };
   if (typeof module != 'undefined') module.exports = L; else root.LINGO = L;
 })(this);

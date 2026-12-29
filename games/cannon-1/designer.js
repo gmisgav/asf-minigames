@@ -3,7 +3,8 @@
 const B=BOARD,L=LINGO,D=LDRAW,K=L.KINDS,$=id=>document.getElementById(id),clone=o=>JSON.parse(JSON.stringify(o));
 const fmt=(x,d=3)=>isFinite(x)?x.toFixed(d):'∞',pc=x=>isFinite(x)?(100*x).toFixed(1)+'%':'∞';
 const SHN={circle:'Circle',tri:'Triangle',wedge:'Corner wedge',diamond:'Diamond',bar:'Bar',hex:'Hexagon',star:'Star',dome:'Dome'};
-let cfg=L.active().cfg,sel=-1,selCup=-1,hist=[],hi=-1,balls=[],drag=null,t=0;
+const SP=Object.keys(L.SPORTS),spName=s=>L.SPORTS[s].name,playing=s=>L.chosen()[s]||L.home(s);
+let cfg=playing(SP[0]),sel=-1,selCup=-1,hist=[],hi=-1,balls=[],drag=null,t=0;
 const ed=$('ed'),cx=ed.getContext('2d'),toast=m=>{$('toast').textContent=m;clearTimeout(toast.h);toast.h=setTimeout(()=>$('toast').textContent='',5000)};
 
 /* ---------- model ---------- */
@@ -144,34 +145,51 @@ function addScreen(c,name){c.NAME=name;c=L.clean(c);if(store([...saved(),c]))loa
 /* screens: every ready-made and saved layout with its own thumbnail and RTP */
 const rtps=new Map(),thumbs=new Map(),sig=c=>JSON.stringify({...c,NAME:''});
 const screens=()=>[...Object.values(L.PRESETS).map(p=>({c:L.clean(clone(p)),ready:1})),...saved().map(c=>({c}))];
-function thumb(cfg){const k=sig(cfg)+$('surf').value;if(thumbs.has(k))return thumbs.get(k);const cv=document.createElement('canvas');cv.width=480;cv.height=249;const c=cv.getContext('2d'),b=B.create();b.setup(cfg);c.scale(480/b.W,480/b.W);
-  D.surface(c,b,$('surf').value);D.rail(c,b);b.pegs.forEach(p=>D.peg(c,p));let n=0;b.ITEMS.forEach(o=>{if(o.kind=='target')n++;D.item(c,o,{t:0,n,money:v=>D.short(Math.round(v*100)),pot:D.short(Math.round(cfg.POT.BASE*100))})});
+function thumb(cfg,sf=$('surf').value){const k=sig(cfg)+sf;if(thumbs.has(k))return thumbs.get(k);const cv=document.createElement('canvas');cv.width=480;cv.height=249;const c=cv.getContext('2d'),b=B.create();b.setup(cfg);c.scale(480/b.W,480/b.W);
+  D.surface(c,b,sf);D.rail(c,b);b.pegs.forEach(p=>D.peg(c,p));let n=0;b.ITEMS.forEach(o=>{if(o.kind=='target')n++;D.item(c,o,{t:0,n,money:v=>D.short(Math.round(v*100)),pot:D.short(Math.round(cfg.POT.BASE*100))})});
   const top=Math.max(0,...cfg.MULT.filter(m=>typeof m=='number'));cfg.MULT.forEach((m,i)=>{const q=cupQ(m,top);D.chute(c,b,i,'back',q);D.chute(c,b,i,'front',q)});D.part(c,'cannon',b.W/2,b.CY+3,76);const u=cv.toDataURL('image/webp',.8);if(thumbs.size>80)thumbs.clear();thumbs.set(k,u);return u}
 let ready=false,galT=0;
 function gallery(){if(!ready)return;clearTimeout(galT);galT=setTimeout(paintGallery,60)}
 function paintGallery(){
-  const live=L.clean(L.read(L.KEY))||L.clean(clone(L.DEFAULT)),S=screens();$('delL').disabled=!saved().some(x=>x.NAME==cfg.NAME);
+  const S=screens(),live=Object.fromEntries(SP.map(s=>[s,L.sig(playing(s))]));paintSports(S);$('delL').disabled=!saved().some(x=>x.NAME==cfg.NAME);
   $('scr').innerHTML=S.map(({c,ready},i)=>{const r=rtps.get(sig(c)),on=c.NAME==cfg.NAME,dirty=on&&sig(c)!=sig(cfg);
-    return `<button class="scr" data-i="${i}" aria-pressed="${on}"><img src="${thumb(c)}" alt=""><b>${c.NAME}</b>${sig(live)==sig(c)?'<i class="lv">IN GAME</i>':''}<span>${r?`Round RTP <em class="${cls(r.n,[.88,.98],[.8,1.02])}">${pc(r.n)}</em> · Golden <em class="${cls(r.g,[.8,.97],[.72,1.02])}">${pc(r.g)}</em>`:'Measuring RTP…'}</span><small>${dirty?'Unsaved changes':ready?'Ready-made':'Yours'} · rail ${Math.round(c.PHYS.AMP/5.18)}%</small></button>`}).join('');
+    return `<button class="scr" data-i="${i}" aria-pressed="${on}"><img src="${thumb(c)}" alt=""><b>${c.NAME}</b><i class="lvs">${SP.filter(s=>live[s]==L.sig(c)).map(s=>`<i class="lv">${spName(s).toUpperCase()}</i>`).join('')}</i><span>${rtpLine(r)}</span><small>${dirty?'Unsaved changes':ready?'Ready-made':'Yours'} · rail ${Math.round(c.PHYS.AMP/5.18)}%</small></button>`}).join('');
   $('scr').querySelectorAll('button').forEach(b=>b.onclick=()=>{const c=S[b.dataset.i].c;if(c.NAME==cfg.NAME&&sig(c)==sig(cfg))return;const was=S.find(x=>x.c.NAME==cfg.NAME),lost=!was||sig(was.c)!=sig(cfg);load(c);if(lost)toast('Your unsaved changes are one Undo away.')});
   measure()}
+const rtpLine=r=>r?`Round RTP <em class="${cls(r.n,[.88,.98],[.8,1.02])}">${pc(r.n)}</em> · Golden <em class="${cls(r.g,[.8,.97],[.72,1.02])}">${pc(r.g)}</em>`:'Measuring RTP…';
+/* sports: which screen each one plays */
+function paintSports(S){
+  const mine=L.chosen();
+  $('spo').innerHTML=SP.map(s=>{const c=playing(s),i=S.findIndex(x=>x.c.NAME==c.NAME&&L.sig(x.c)==L.sig(c));
+    return `<div class="scr spo"><img src="${thumb(c,s)}" alt=""><b>${spName(s)}</b><span>${rtpLine(rtps.get(sig(c)))}</span><label>Screen<select data-s="${s}">${i<0?`<option value="-1" selected>${c.NAME} (not in your list)</option>`:''}${S.map((x,j)=>`<option value="${j}"${j==i?' selected':''}>${x.c.NAME}</option>`).join('')}</select></label><button data-e="${s}">Edit this screen</button></div>`}).join('');
+  $('spo').querySelectorAll('select').forEach(e=>e.onchange=()=>{const x=S[e.value];if(x)assign(e.dataset.s,x.c)});
+  $('spo').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const s=b.dataset.e,lost=!saveState();$('surf').value=s;paintBG();applyLabel();load(playing(s));if(lost)toast('Your unsaved changes are one Undo away.');ed.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+  $('clearLive').hidden=!Object.keys(mine).length;
+}
+const saveState=()=>{const x=screens().find(x=>x.c.NAME==cfg.NAME);return !!x&&sig(x.c)==sig(cfg)};
+const applyLabel=()=>$('apply').textContent='USE FOR '+spName($('surf').value).toUpperCase();
+function assign(s,c){try{L.choose(s,c);gallery();toast(spName(s)+' now plays "'+c.NAME+'" in this browser.');return true}catch(e){toast('This browser blocked saving. Use Copy play link instead.');return false}}
+// sports keep their own copy of a screen, so saving, renaming or deleting that screen has to reach them
+function follow(name,c){for(const [s,x] of Object.entries(L.chosen()))if(x.NAME==name)try{L.choose(s,c)}catch(e){}}
 let measuring=false;
-async function measure(){if(measuring)return;measuring=true;for(;;){const s=screens().find(x=>!rtps.has(sig(x.c)));if(!s)break;const Q=simBoard(s.c),rs=(await chunked(12000,()=>RTP.shot(Q,Math.random()*100))),d=RTP.rounds(rs,s.c,15000);rtps.set(sig(s.c),{n:d.normal.rtp,g:d.golden.rtp});gallery()}measuring=false}
+async function measure(){if(measuring)return;measuring=true;for(;;){const s=[...SP.map(s=>({c:playing(s)})),...screens()].find(x=>!rtps.has(sig(x.c)));if(!s)break;const Q=simBoard(s.c),rs=(await chunked(12000,()=>RTP.shot(Q,Math.random()*100))),d=RTP.rounds(rs,s.c,15000);rtps.set(sig(s.c),{n:d.normal.rtp,g:d.golden.rtp});gallery()}measuring=false}
 $('name').onchange=e=>{const s=saved(),i=s.findIndex(x=>x.NAME==cfg.NAME),n=L.clean({...cfg,NAME:e.target.value.trim()||'Custom'}).NAME;if(n!=cfg.NAME&&taken(n)){toast('There is already a screen called "'+n+'".');forms();return}
-  if(i>=0){s[i].NAME=n;store(s)}cfg.NAME=n;commit()};
-$('saveL').onclick=()=>{let n=cfg.NAME;if(PN.some(p=>p[0]==n)){cfg.NAME=taken('My '+n)?free1('My '+n):'My '+n;commit()}const s=saved(),i=s.findIndex(x=>x.NAME==cfg.NAME);if(i>=0)s[i]=clone(cfg);else s.push(clone(cfg));
-  if(store(s))toast((i>=0?'Updated':'Saved')+' "'+cfg.NAME+'" in this browser.');gallery()};
-$('delL').onclick=()=>{const s=saved(),n=cfg.NAME;if(!confirm('Delete the screen "'+n+'"?'))return;store(s.filter(x=>x.NAME!=n));load(L.PRESETS.classic);toast('Deleted "'+n+'".')};
+  if(i>=0){const old=s[i].NAME;s[i].NAME=n;if(store(s))follow(old,s[i])}cfg.NAME=n;commit()};
+function save(){let n=cfg.NAME;if(PN.some(p=>p[0]==n)){cfg.NAME=taken('My '+n)?free1('My '+n):'My '+n;commit()}const s=saved(),i=s.findIndex(x=>x.NAME==cfg.NAME);if(i>=0)s[i]=clone(cfg);else s.push(clone(cfg));
+  if(!store(s))return false;follow(cfg.NAME,cfg);toast((i>=0?'Updated':'Saved')+' "'+cfg.NAME+'" in this browser.');gallery();return true}
+$('saveL').onclick=save;
+$('delL').onclick=()=>{const s=saved(),n=cfg.NAME;const used=SP.filter(s=>L.chosen()[s]?.NAME==n);if(!confirm('Delete the screen "'+n+'"?'+(used.length?' '+used.map(spName).join(' and ')+' will go back to the ready-made screen.':'')))return;store(s.filter(x=>x.NAME!=n));follow(n,null);load(L.PRESETS.classic);toast('Deleted "'+n+'".')};
 const copy=async(x,ok)=>{try{await navigator.clipboard.writeText(x);toast(ok)}catch(e){$('json').value=x;$('json').focus();$('json').select();toast('Copy it from the text box at the bottom of the left column.')}};
-$('link').onclick=()=>{const here=/^(localhost|127\.|.*\.github\.io$)/.test(location.hostname)?new URL('index.html',location.href).href:'https://gmisgav.github.io/asf-minigames/games/cannon-1/index.html';copy(here.split('#')[0]+'#l='+L.enc(cfg),'Play link copied. Anyone who opens it plays this layout.')};
-$('apply').onclick=()=>{try{localStorage.setItem(L.KEY,JSON.stringify(cfg));liveBanner();gallery();toast('Applied. Open the game in this browser to play it.')}catch(e){toast('This browser blocked saving. Use Copy play link instead.')}};
-function liveBanner(){const c=L.clean(L.read(L.KEY));$('live').classList.toggle('on',!!c);if(c)$('liveT').textContent='The game in this browser plays "'+c.NAME+'".'}
-$('clearLive').onclick=()=>{localStorage.removeItem(L.KEY);liveBanner();gallery();toast('The game uses the default layout again.')};
+const gameURL=()=>(/^(localhost|127\.|.*\.github\.io$)/.test(location.hostname)?new URL('index.html',location.href).href:'https://gmisgav.github.io/asf-minigames/games/cannon-1/index.html').split('#')[0];
+$('link').onclick=()=>copy(gameURL()+'#l='+L.enc(cfg),'Link copied. It plays this one screen on every sport.');
+$('linkAll').onclick=()=>copy(gameURL()+'#s='+L.encAll(Object.fromEntries(SP.map(s=>[s,playing(s)]))),'Link copied. It plays the three sports exactly as they are set here.');
+$('apply').onclick=()=>{if(saveState()||save())assign($('surf').value,cfg)};
+$('clearLive').onclick=()=>{try{localStorage.setItem(L.KEY,'{}')}catch(e){}gallery();toast('Every sport is back on its ready-made screen.')};
 $('copy').onclick=()=>{const x=JSON.stringify(cfg);$('json').value=x;copy(x,'Config copied.')};
 $('paste').onclick=()=>{let c=null;try{c=L.clean(JSON.parse($('json').value))}catch(e){}if(!c)return toast('That text is not a layout config.');load(c);toast('Loaded "'+c.NAME+'".');ed.scrollIntoView({block:'center'})};
 $('newL').onclick=()=>{const c=clone(L.PRESETS.classic);c.ITEMS=[];addScreen(c,free1('Screen'));toast('New empty screen. Drag items onto the board.')};
 $('dupL').onclick=()=>addScreen(clone(cfg),free1(cfg.NAME.replace(/ \d+$/,'')));
-$('undo').onclick=()=>jump(-1);$('redo').onclick=()=>jump(1);$('surf').onchange=()=>{paintBG();gallery()};
+$('undo').onclick=()=>jump(-1);$('redo').onclick=()=>jump(1);$('surf').onchange=()=>{paintBG();applyLabel();gallery()};
 $('drop').onclick=()=>{for(let i=0;i<6;i++)setTimeout(()=>balls.length<40&&balls.push(B.spawn(t)),i*260)};
 
 /* ---------- simulation ---------- */
@@ -226,5 +244,5 @@ function timeChart(v,avg){
 }
 
 
-Promise.all([D.load('../../shared/img/'),document.fonts?.load?.('20px "Russo One"')]).then(()=>{ready=true;setup();commit();palette();inspector();liveBanner();requestAnimationFrame(loop)});
+Promise.all([D.load('../../shared/img/'),document.fonts?.load?.('20px "Russo One"')]).then(()=>{ready=true;setup();commit();palette();inspector();applyLabel();requestAnimationFrame(loop)});
 }

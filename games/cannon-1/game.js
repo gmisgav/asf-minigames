@@ -1,19 +1,41 @@
 // ASFlingo game page. Board = physics.js, layout = config.js (Back Office designer), looks = draw.js.
 {
-const B=BOARD,D=LDRAW,{cfg:C,src:SRC}=LINGO.active();B.setup(C);
-const {W,H,R}=B,N=B.SLOTS,SW=B.SW,{MULT,GOLD,POT,ROUND,GROUND,GPRICE}=C;
+const B=BOARD,D=LDRAW,SCREENS=LINGO.boards(),{W,H,R}=B;
 const HOLE=LART.hole,STG=LART.stage,HX=D.HEX;
-const FEES=[10,25,50,100,200,500],SPORTS=['basketball','football','soccer'];
-const nums=L=>L.filter(m=>typeof m=='number'),TOP=Math.max(0,...nums(MULT)),GTOP=Math.max(0,...nums(GOLD));
-const TARGETS=B.ITEMS.map((o,i)=>o.kind=='target'?i:-1).filter(i=>i>=0),HASJP=TARGETS.length>0&&MULT.includes('JP'),HASCARD=B.ITEMS.some(o=>o.kind=='card');
+const FEES=[10,25,50,100,200,500],SPORTS=Object.keys(LINGO.SPORTS);
+const topOf=L=>Math.max(0,...L.filter(m=>typeof m=='number'));
+// the board in play. Every sport has its own screen, so all of this changes together in setBoard()
+let C,SRC,N,SW,MULT,GOLD,POT,ROUND,GROUND,GPRICE,TOP,GTOP,TARGETS,HASJP,HASCARD,slotFlash;
+function setBoard(sport){
+  ({cfg:C,src:SRC}=SCREENS[sport]);B.setup(C);N=B.SLOTS;SW=B.SW;({MULT,GOLD,POT,ROUND,GROUND,GPRICE}=C);TOP=topOf(MULT);GTOP=topOf(GOLD);slotFlash=new Array(N).fill(0);
+  TARGETS=B.ITEMS.map((o,i)=>o.kind=='target'?i:-1).filter(i=>i>=0);HASJP=TARGETS.length>0&&MULT.includes('JP');HASCARD=B.ITEMS.some(o=>o.kind=='card');
+}
+setBoard(SPORTS[0]);
 const $=id=>document.getElementById(id);
 const cv=$('cv'),cx=cv.getContext('2d'),fx=$('fx'),fc=fx.getContext('2d'),BG=document.createElement('canvas');
 
 /* ---------- state ---------- */
-let S={bal:5000,bonus:0,xp:0,lvl:1,fee:3,sport:'basketball',mode:'normal',left:ROUND,gfee:250,pot:POT.BASE,free:0,cards:0,packs:0,lit:[]};
+let S={bal:5000,bonus:0,xp:0,lvl:1,fee:3,sport:'basketball',mode:'normal',left:ROUND,gfee:250,pot:POT.BASE,free:0,cards:0,packs:0,lit:[],rounds:{}};
+// a round belongs to its sport: leaving for another sport parks it, coming back resumes it
+const ROUNDKEYS=['mode','left','gfee','pot','free','cards','lit','sig'],fresh=()=>({mode:'normal',left:ROUND,gfee:250,pot:POT.BASE,free:0,cards:0,lit:[],sig:''});
+const park=()=>{S.rounds[S.sport]=Object.fromEntries(ROUNDKEYS.map(k=>[k,S[k]]))};
+function fixRound(){
+  const f=fresh();for(const k of ['left','gfee','free','cards'])if(!(S[k]>=0))S[k]=f[k];if(S.mode!='golden')S.mode='normal';if(!(S.pot>0))S.pot=POT.BASE;if(S.free>S.left)S.free=0;S.cards=Math.min(S.cards,C.CARDS-1);
+  // lit targets belong to one layout: forget them when the board changed
+  const sig=TARGETS.join()+'|'+C.NAME;if(S.sig!==sig||!Array.isArray(S.lit))S.lit=[];S.sig=sig;S.lit=S.lit.filter(i=>TARGETS.includes(i));
+  $('tcfg').textContent=(SRC=='link'?'SHARED LAYOUT: ':'TEST LAYOUT: ')+C.NAME;$('tcfg').style.display=SRC=='default'?'none':'block';
+}
+let nextSport=null,swap=0;
+function pickSport(s){if(s==S.sport){nextSport=null;return ui()}nextSport=s;if(flying())ui();else switchSport()}
+function switchSport(){
+  const s=nextSport;nextSport=null;if(!s||s==S.sport)return;
+  park();S.sport=s;setBoard(s);Object.assign(S,fresh(),S.rounds[s]);fixRound();
+  balls.length=floats.length=sparks.length=party.length=0;offerOpen=false;$('offer').classList.remove('on');boost=goldMode()?1:0;swap=1;paintBG();ui();if(started)say(LINGO.SPORTS[s].name.toUpperCase());
+  if(started&&S.left<=0)openOffer();
+}
 let offerOpen=false,boost=0,lastBump=0;const floats=[],sparks=[];
 ASFCoins.load('../../shared/img/coin.webp');
-const balls=[],coins=[],bills=[],slotFlash=new Array(N).fill(0);
+const balls=[],coins=[],bills=[];
 let shownB=S.bonus,shownC=S.bal,t=0,recoil=0,flash=0,started=false,shake=0;
 const flying=()=>balls.filter(b=>!b.done).length;
 const goldNext=()=>S.mode=='golden'?S.left>0:S.left==1;
@@ -57,10 +79,11 @@ function ui(){
   $('info').classList.toggle('on',HASJP);$('info').classList.toggle('ready',jpReady());
   if(HASJP)$('inA').textContent=jpReady()?'ALL TARGETS LIT':S.lit.length+'/'+TARGETS.length+' TARGETS LIT';
   const need=S.lvl*100;$('lvl').textContent='LVL '+S.lvl;$('xpt').textContent=S.xp+'/'+need;$('fill').style.width=Math.min(100,S.xp/need*100)+'%';
-  $('sports').innerHTML=SPORTS.map(s=>`<button data-s="${s}" aria-pressed="${s==S.sport}" aria-label="${s}"><i class="${s}"></i></button>`).join('');
+  const on=nextSport||S.sport;for(const el of [$('sports'),$('sport0')])el.innerHTML=SPORTS.map(s=>`<button data-s="${s}" aria-pressed="${s==on}"><i class="${s}"></i><span>${LINGO.SPORTS[s].name}</span></button>`).join('');
+  $('scrN').textContent=SCREENS[on].cfg.NAME;
   save();
 }
-function save(){try{localStorage.setItem('asf_cannon1',JSON.stringify(S))}catch(e){}}
+function save(){park();try{localStorage.setItem('asf_cannon1',JSON.stringify(S))}catch(e){}}
 
 /* ---------- layout ---------- */
 let scale=1,dpr=1;
@@ -84,7 +107,7 @@ function toScreen(x,y){const r=cv.getBoundingClientRect();return [r.left+x*r.wid
 function fire(){
   if(!started)return;
   initAudio();
-  if(offerOpen)return;
+  if(offerOpen||nextSport)return;
   if(S.left<=0){if(!flying())openOffer();return}
   if(flying()>=3)return;
   const golden=S.mode=='golden',f=curFee();
@@ -230,6 +253,7 @@ function draw(dt){
   D.part(c,'cannon',ax,B.CY+3-ry,76);
   if(flash>0){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=flash;const g=c.createRadialGradient(ax,B.CY+48,1,ax,B.CY+48,42);g.addColorStop(0,'#fff');g.addColorStop(.35,'#ffc04d');g.addColorStop(1,'#ffc04d00');c.fillStyle=g;c.beginPath();c.arc(ax,B.CY+48,42,0,7);c.fill();c.restore()}
   if(goldMode()){c.strokeStyle=`rgba(255,211,77,${.5+.3*Math.sin(t*7)})`;c.lineWidth=5;c.strokeRect(2,2,W-4,H-4)}
+  if(swap>0){swap=Math.max(0,swap-dt*2.6);c.fillStyle=`rgba(3,11,36,${swap})`;c.fillRect(0,0,W,H)}
   for(let i=floats.length-1;i>=0;i--){const f=floats[i],age=t-f.t0;if(age>1.4){floats.splice(i,1);continue}
     c.save();c.globalAlpha=Math.min(1,(1.4-age)*2);const sc=1+Math.max(0,.25-age)*1.4;c.translate(f.x,f.y-age*34);c.scale(sc,sc);D.txt(c,f.txt,0,0,23,f.col,{glow:f.col});c.restore()}
 }
@@ -246,7 +270,8 @@ function step(dt){
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);
   for(const k of ['bonus','bal']){const cur=k=='bonus'?shownB:shownC,tg=S[k]-(k=='bonus'?ASFCoins.held:0),d=tg-cur;if(d){const n=Math.abs(d)<2?tg:cur+Math.sign(d)*Math.max(1,Math.abs(d)*dt*6);if(k=='bonus')shownB=n;else shownC=n;$(k).textContent=money(Math.round(n))}}
-  $('fire').disabled=$('thumb').disabled=flying()>=3;
+  if(nextSport&&!flying())switchSport();
+  $('fire').disabled=$('thumb').disabled=flying()>=3||!!nextSport;
   draw(dt);fxFrame(dt);requestAnimationFrame(frame);
 }
 
@@ -255,7 +280,7 @@ $('fire').onclick=$('thumb').onclick=fire;cv.addEventListener('pointerdown',fire
 addEventListener('keydown',e=>{if((e.code=='Space'||e.code=='Enter')&&started&&!e.target.closest?.('button:not(#fire):not(#thumb),a')){e.preventDefault();if(!e.repeat&&!$('menu').classList.contains('on'))fire()}});
 $('minus').onclick=()=>{initAudio();if(S.fee>0){S.fee--;play('click',.6);ui()}};
 $('plus').onclick=()=>{initAudio();if(S.fee<FEES.length-1){S.fee++;play('click',.6);ui()}};
-$('sports').onclick=e=>{const b=e.target.closest('button');if(!b)return;initAudio();S.sport=b.dataset.s;play('lock',.5);paintBG();ui()};
+$('sports').onclick=$('sport0').onclick=e=>{const b=e.target.closest('button');if(!b)return;initAudio();play('lock',.5);pickSport(b.dataset.s)};
 $('snd').onclick=()=>{initAudio();setMute(!muted)};
 $('play').onclick=()=>{initAudio();started=true;$('start').style.display='none';play('impact',.5);setTimeout(()=>play('sparkle',.4),200)};
 $('refill').onclick=()=>{S.bal=5000;S.fee=Math.min(S.fee,3);$('out').style.display='none';play('kaching',.6);ui()};
@@ -267,11 +292,8 @@ $('newR').onclick=()=>{S.mode='normal';S.left=ROUND;S.free=0;play('click',.6);cl
 async function start(d){
   try{const ls=JSON.parse(localStorage.getItem('asf_cannon1')||'null');if(ls)Object.assign(S,ls)}catch(e){}
   if(d&&d.S)Object.assign(S,d.S);
-  const nn=(k,v)=>{if(!(S[k]>=0))S[k]=v};nn('bal',5000);nn('bonus',0);nn('left',ROUND);nn('gfee',100);nn('free',0);nn('cards',0);nn('packs',0);
-  if(!SPORTS.includes(S.sport))S.sport='basketball';if(!S.mode)S.mode='normal';if(!(S.pot>0))S.pot=POT.BASE;if(S.free>S.left)S.free=0;S.cards=Math.min(S.cards,C.CARDS-1);
-  // lit targets belong to one layout: forget them when the board changed
-  const sig=TARGETS.join()+'|'+C.NAME;if(S.sig!==sig||!Array.isArray(S.lit))S.lit=[];S.sig=sig;S.lit=S.lit.filter(i=>TARGETS.includes(i));
-  $('tcfg').textContent=SRC=='link'?'SHARED LAYOUT: '+C.NAME:'TEST LAYOUT: '+C.NAME;$('tcfg').style.display=SRC=='default'?'none':'block';
+  for(const [k,v] of [['bal',5000],['bonus',0],['packs',0]])if(!(S[k]>=0))S[k]=v;
+  if(!SPORTS.includes(S.sport))S.sport=SPORTS[0];if(!S.rounds||typeof S.rounds!='object')S.rounds={};setBoard(S.sport);fixRound();boost=goldMode()?1:0;
   shownB=S.bonus;shownC=S.bal;$('bal').textContent=money(S.bal);$('bonus').textContent=money(S.bonus);
   resize();ui();await Promise.all([D.load('../../shared/img/'),document.fonts?.load?.('20px "Russo One"')]).catch(()=>{});paintBG();
   if(S.left<=0)setTimeout(openOffer,400);

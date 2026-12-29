@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../../shared/backoffice.css">
 <style>
 main{max-width:1440px}
+[hidden]{display:none!important}
 .wide{grid-column:1/-1}
 .bar{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:12px}
 .bar label{width:190px}.bar .sp{margin-left:auto}
@@ -30,7 +31,8 @@ main{max-width:1440px}
 .scr[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 .scr img{width:100%;aspect-ratio:480/249;border-radius:7px;display:block}.scr b{font-size:16px}.scr span{font-size:14px;color:var(--mute)}.scr small{font-size:12px;color:var(--mute)}
 .scr em{font-style:normal;font-variant-numeric:tabular-nums}.scr .good{color:var(--good)}.scr .warn{color:var(--warn)}.scr .bad{color:var(--bad)}
-.scr .lv{position:absolute;top:14px;right:14px;background:var(--gold);color:#1a1300;font:600 11px Oswald;padding:2px 7px;border-radius:5px}
+.spo{cursor:default;border:1px solid var(--line);border-radius:12px;background:#0b1f52}.spo label{margin-top:4px}.spo button{justify-content:center;margin-top:4px}
+.scr .lvs{position:absolute;top:14px;right:14px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.scr .lv{background:var(--gold);color:#1a1300;font:600 11px Oswald;padding:2px 7px;border-radius:5px}
 .rl input[type=range]{width:170px;padding:0;border:0;background:none;accent-color:var(--gold)}.rl b{min-width:42px;font-variant-numeric:tabular-nums}
 .ins{display:flex;flex-direction:column;gap:8px}
 .ins .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -53,9 +55,14 @@ main{max-width:1440px}
   <nav><a class="btn" href="../../index.html">‹ Portal</a><a class="btn" id="open" href="index.html">Open game ›</a></nav>
 </header>
 <main>
-  <div class="banner" id="live"><b id="liveT"></b><span>Players on other devices still get the default layout.</span><button id="clearLive" style="margin-left:auto">Go back to the default</button></div>
   <section class="card wide">
-    <h2>Screens</h2>
+    <h2>Screen for each sport</h2>
+    <p class="h">When a player picks a sport, the game loads that sport's screen. Changes here apply in this browser; send the link so others play the same.</p>
+    <div class="scrs" id="spo"></div>
+    <div class="acts" style="margin-top:10px"><button id="linkAll">Copy play link, all 3 sports</button><button id="clearLive" hidden>Back to the ready-made screens</button></div>
+  </section>
+  <section class="card wide">
+    <h2>All screens</h2>
     <p class="h">Every screen has its own board, rail, prizes and RTP. Click one to edit it.</p>
     <div class="scrs" id="scr"></div>
     <div class="acts" style="margin-top:10px"><button id="newL">New empty screen</button><button id="dupL">Duplicate this screen</button></div>
@@ -67,7 +74,7 @@ main{max-width:1440px}
       <button id="saveL">Save screen</button><button id="delL">Delete</button>
       <button id="undo" aria-label="Undo">↶ Undo</button><button id="redo" aria-label="Redo">↷ Redo</button>
       <span class="sp"></span>
-      <button id="link">Copy play link</button><button class="primary" id="apply">APPLY TO GAME</button>
+      <button id="link">Copy link, this screen</button><button class="primary" id="apply">USE FOR BASKETBALL</button>
     </div>
     <div class="live" id="quick" aria-live="polite"></div>
     <div class="des">
@@ -76,7 +83,7 @@ main{max-width:1440px}
         <canvas id="ed" width="1728" height="897" tabindex="0" aria-label="Board designer. Drag items to move them. Arrow keys nudge the selected item, Delete removes it."></canvas>
         <div class="tools rl"><label>Rail length<input type="range" id="rail" min="0" max="100" step="1"><b id="railT"></b></label><label>Time per sweep<input type="range" id="spd" min="1" max="10" step="0.1"><b id="spdT"></b></label></div>
         <div class="tools"><button id="drop">Drop test balls</button>
-          <label><input type="checkbox" id="mir" checked>Move mirrored pairs together</label><label><input type="checkbox" id="snap" checked>Snap</label><label>Surface<select id="surf" style="width:auto"><option value="basketball">Basketball</option><option value="football">Football</option><option value="soccer">Soccer</option></select></label></div>
+          <label><input type="checkbox" id="mir" checked>Move mirrored pairs together</label><label><input type="checkbox" id="snap" checked>Snap</label><label>Sport<select id="surf" style="width:auto"><option value="basketball">Basketball</option><option value="football">Football</option><option value="soccer">Soccer</option></select></label></div>
         <div id="toast" role="status"></div>
       </div>
       <div class="ins" id="ins"></div>
@@ -131,7 +138,7 @@ main{max-width:1440px}
   </div>
 </main>
 <canvas id="ghost" width="180" height="180"></canvas>
-<script src="art.js?v=5"></script><script src="physics.js?v=5"></script><script src="config.js?v=6"></script><script src="rtp.js?v=5"></script><script src="draw.js?v=6"></script>
-<script src="designer.js?v=5"></script>
+<script src="art.js?v=5"></script><script src="physics.js?v=5"></script><script src="config.js?v=7"></script><script src="rtp.js?v=5"></script><script src="draw.js?v=6"></script>
+<script src="designer.js?v=6"></script>
 </body>
 </html>
