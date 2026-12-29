@@ -98,7 +98,7 @@ function paintBG(){BG.width=cv.width;BG.height=cv.height;const c=BG.getContext('
 function resize(){
   dpr=Math.min(2,window.devicePixelRatio||1);const vw=innerWidth,vh=innerHeight,ar=STG[0]/STG[1];
   const w=Math.min(vw,vh*ar),h=w/ar,tall=vh-h>150,gut=(vw-w)/2,st=$('stage').style;
-  const y=tall?Math.max(0,(vh-h)*.32):(vh-h)/2;st.setProperty('--u',w/100+'px');ASFStage.use(cv);const e=ASFStage.wide(w,h,vw,tall,W,dpr);st.width=w+2*e+'px';st.height=h+'px';st.left=gut-e+'px';st.top=y+'px';
+  const y=tall?Math.max(0,(vh-h)*.32):(vh-h)/2;st.setProperty('--u',w/100+'px');ASFStage.use(cv);const e=ASFStage.wide(w,h,vw,true,W,dpr)/* the board keeps its own layout: no side panels */;st.width=w+2*e+'px';st.height=h+'px';st.left=gut-e+'px';st.top=y+'px';
   const k=w/STG[0],bx=HOLE[0]*k-1,by=HOLE[1]*k-1,bw=HOLE[2]*k+2+2*e,bh=HOLE[3]*k+2;
   Object.assign(cv.style,{left:bx+'px',top:by+'px',width:bw+'px',height:bh+'px'});cv.width=Math.round(bw*dpr);cv.height=Math.round(bh*dpr);scale=cv.width/(W+2*ASFStage.X);
   const th=$('thumb').style,small=w<760;
