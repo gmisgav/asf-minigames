@@ -74,9 +74,9 @@
 </main>
 <script src="../../shared/bo.js"></script>
 <script type="module">
-import RAPIER from '../../shared/vendor/rapier.js';
-import { DEFAULTS, KEY, load, createWorld, createRules, GEO } from './world.js';
-import START from './start.js';
+import { loadPhysics } from '../../shared/vendor/physics.js?v=5';
+import { DEFAULTS, KEY, load, createWorld, createRules, GEO } from './world.js?v=5';
+import START from './start.js?v=5';
 const { $, pc, usd, oneIn, kpi } = BO, CUR = load(), INT = ['COINS', 'PLUS', 'SHOWER', 'CARDS', 'MAXITEMS'], USD = ['VAL', 'BAR', 'JP'];
 const NAME = { card: 'Card piece', plus: '+COINS chip', blitz: 'BLITZ (3 long pushes)', wall: 'WALLS (sidelines closed)', ball: 'Football (coin shower)', bar: 'Gold bar', A: 'Letter A', S: 'Letter S', F: 'Letter F' }, KS = Object.keys(NAME);
 // measured with the defaults: 6,500 coins
@@ -94,7 +94,7 @@ const edited = () => { $('status').textContent = share() ? 'Settings changed. Ru
 document.addEventListener('input', e => { if (e.target.tagName == 'INPUT') edited() });
 let running = false;
 $('run').onclick = async () => {
-  const c = share(); if (!c) { edited(); return } if (running) return; running = true; $('run').disabled = true; $('status').textContent = 'Running…'; const t0 = performance.now(); await RAPIER.init();
+  const c = share(); if (!c) { edited(); return } if (running) return; running = true; $('run').disabled = true; $('status').textContent = 'Running…'; const t0 = performance.now(); let RAPIER; try { RAPIER = await loadPhysics('../../shared/vendor/physics-data.txt?v=5') } catch (e) { $('status').textContent = 'The physics could not load. Check the connection and run again.'; running = false; $('run').disabled = false; return }
   const N = +$('runs').value, WARM = 150, F = createWorld(RAPIER, c), st = { coins: 0, set: {} }, R = createRules(c, F, st), m = { n: N, coin: 0, side: 0, jp: 0, extra: 0 }; KS.forEach(k => m[k] = 0); F.restore(START[0]); let base = 0;
   await BO.chunk(N + WARM, i => { if (i == WARM) base = st.coins; F.drop((Math.random() - .5) * 2 * (GEO.HW - .8)); R.dropped(); for (let k = 0; k < 24; k++) { R.tick(1 / 60); for (const e of F.step()) if (e.type == 'out') { const o = R.out(e); if (i < WARM) continue; if (e.side != 'front') { if (e.kind == 'coin') m.side++ } else { m[e.kind]++; if (o.jp) m.jp++ } } } }, x => $('prog').firstChild.style.width = x * 100 + '%', 1);
   m.extra = st.coins - base; F.world.free(); show(m, c); $('status').textContent = `Done: ${N.toLocaleString()} coins in ${((performance.now() - t0) / 1000).toFixed(0)} s.`; running = false; $('run').disabled = false;

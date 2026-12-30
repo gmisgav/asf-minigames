@@ -40,9 +40,9 @@ a:focus-visible{outline:3px solid #ffd34d;outline-offset:3px}
   <h1>MINI GAMES</h1>
   <div class="grid">
     <div class="card">
-      <a class="art" href="games/goal-line-rush/index.html?v=2612305" aria-label="Play Goal Line Rush" style="background-image:url(shared/img/card_rush.jpg);background-position:50% 50%"><span>NEW</span></a>
+      <a class="art" href="games/goal-line-rush/index.html?v=2612306" aria-label="Play Goal Line Rush" style="background-image:url(shared/img/card_rush.jpg?v=2);background-position:50% 50%"><span>NEW</span></a>
       <div class="info"><b>GOAL LINE RUSH</b><p>Free play 3D coin dozer. Drop coins on the field and push the pile over the goal line for Bonus Cash, gold bars and card pieces. Collect A, S and F for the jackpot.</p>
-        <div class="acts"><a class="btn" href="games/goal-line-rush/index.html?v=2612305">PLAY ›</a><a class="bo" href="games/goal-line-rush/backoffice.html">BACK OFFICE</a></div></div>
+        <div class="acts"><a class="btn" href="games/goal-line-rush/index.html?v=2612306">PLAY ›</a><a class="bo" href="games/goal-line-rush/backoffice.html">BACK OFFICE</a></div></div>
     </div>
     <div class="card">
       <a class="art" href="games/cannon-1/index.html?v=2612305" aria-label="Play ASFlingo"><span>NEW</span></a>
@@ -88,6 +88,10 @@ OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#8ea2d4" d="M4 9h4l
 const get=()=>{try{return localStorage.getItem('asf_mute')==='1'}catch(e){return false}};
 const show=()=>{const m=get();b.innerHTML=(m?OFF:ON)+(m?'SOUND OFF':'SOUND ON');b.setAttribute('aria-pressed',String(m));b.setAttribute('aria-label',m?'Sound is off for all games. Turn on':'Sound is on for all games. Turn off')};
 b.onclick=()=>{try{localStorage.setItem('asf_mute',get()?'0':'1')}catch(e){}show()};show();}
+</script>
+<script>
+// Goal Line Rush is the heaviest game: fetch its 3D and physics files quietly once the lobby is ready, so it opens at once
+addEventListener('load',()=>setTimeout(()=>{if(navigator.connection&&navigator.connection.saveData)return;for(const f of ['physics-data.txt?v=5','physics.js?v=5','three3d.js?v=5'])fetch('shared/vendor/'+f,{priority:'low'}).then(r=>r.blob()).catch(()=>{})},1200));
 </script>
 </body>
 </html>

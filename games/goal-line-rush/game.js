@@ -1,8 +1,8 @@
 // Goal Line Rush: play, prizes, sound. Physics in world.js, picture in view.js.
-import RAPIER from '../../shared/vendor/rapier.js';
-import { GEO as G, KINDS, KEY, load, createWorld, createRules } from './world.js';
-import { createView } from './view.js';
-import START from './start.js';
+import { loadPhysics } from '../../shared/vendor/physics.js?v=5';
+import { GEO as G, KINDS, KEY, load, createWorld, createRules } from './world.js?v=5';
+import { createView } from './view.js?v=5';
+import START from './start.js?v=5';
 const CFG = load(), W = 1232, SK = 'asf_rush', $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const cv = $('cv'), fx = $('fx'), fc = fx.getContext('2d'), HASH = location.hash;
 const money = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), short = c => money(c).replace('.00', '');
@@ -136,12 +136,13 @@ async function start(d) {
   if (!(S.won >= 0)) S.won = 0; if (!(S.coins >= 0)) S.coins = CFG.COINS; if (!S.set) S.set = {}; newDay();
   shown = S.won; $('won').textContent = money(S.won); $('tcfg').style.display = CFG.custom ? 'block' : 'none';
   setMute((() => { try { return localStorage.getItem('asf_mute') === '1' } catch (e) { return false } })());
-  K = ASFCards({ need: CFG.CARDS, state: () => S, play, save: () => save() }); resize(); $('play').textContent = 'LOADING…'; ui();
+  K = ASFCards({ need: CFG.CARDS, state: () => S, play, save: () => save() }); resize(); ui(); const slowT = setTimeout(() => { $('how').textContent = 'Slow connection. The game is still loading, please wait a moment.' }, 12000), how = $('how').textContent;
   try {
-    await RAPIER.init(); F = createWorld(RAPIER, CFG); Ru = createRules(CFG, F, S);
+    const RAPIER = await loadPhysics('../../shared/vendor/physics-data.txt?v=5', p => { $('play').textContent = 'LOADING ' + Math.round(p * 95) + '%' }); F = createWorld(RAPIER, CFG); Ru = createRules(CFG, F, S);
     const ok = S.field && Array.isArray(S.field.i) && S.field.i.length > 25 && S.field.i.every(i => KINDS[i[0]] && i.slice(1).every(Number.isFinite)); F.restore(ok ? S.field : START[Math.random() * START.length | 0]); F.items.forEach(i => i.hit = 1);
     view = await createView(cv, { bar: short(CFG.BAR), plus: CFG.PLUS, max: CFG.MAXITEMS });
-  } catch (e) { console.error(e); view = null; $('how').textContent = 'This game needs 3D graphics, and this browser could not start them. Please try another browser or device.'; $('play').style.display = 'none'; return }
+  } catch (e) { console.error(e); clearTimeout(slowT); view = null; const net = !F; $('how').textContent = net ? 'The game could not finish loading. Check your connection and try again.' : 'This game needs 3D graphics, and this browser could not start them. Please try another browser or device.'; if (net) { $('play').textContent = 'TRY AGAIN ›'; $('play').disabled = false; $('play').onclick = () => location.reload() } else $('play').style.display = 'none'; return }
+  clearTimeout(slowT); $('how').textContent = how;
   // test helpers: #give=ball drops that piece on the field
   { const m = /give=(\w+)/.exec(HASH); if (m && KINDS[m[1]]) for (let i = 0; i < 5; i++) F.add(m[1], -3 + i * 1.5, 1.5, G.L - 1.2, [0, 0, 0, 1]) } if (/coins=(\d+)/.test(HASH)) S.coins = +RegExp.$1; if (/debug/.test(HASH)) window.RUSH = { F, view, S, CFG, drop, step, Ru, run(sec) { dead = true; for (let i = 0; i < sec * 60; i++) frame(last + 1000 / 60); dead = false; last = performance.now() } };
   $('play').textContent = 'PLAY ›'; $('play').disabled = false; resize(); ui(); last = performance.now(); requestAnimationFrame(frame);

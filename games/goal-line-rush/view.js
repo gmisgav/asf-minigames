@@ -1,6 +1,6 @@
 // Goal Line Rush: everything you see on the field (three.js). It only draws; the physics lives in world.js.
-import * as T from '../../shared/vendor/three.js';
-import { GEO as G, KINDS } from './world.js';
+import * as T from '../../shared/vendor/three3d.js?v=5';
+import { GEO as G, KINDS } from './world.js?v=5';
 const IMG = '../../shared/img/', PI = Math.PI, V = (x, y, z) => new T.Vector3(x, y, z);
 const loadImg = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = IMG + s });
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c };
@@ -15,8 +15,11 @@ const vgrad = (c, y0, y1, ...st) => { const g = c.createLinearGradient(0, y0, 0,
 const GOLDT = (c, y, h) => vgrad(c, y - h / 2, y + h / 2, '#fffbe0', '#ffd34d', '#c27d06');
 
 export async function createView(cv, o = {}) {
-  await document.fonts.load(FONT(40), 'ASF$0').catch(() => {});
-  const [coinI, turfI, stadI, logoI, starI] = await Promise.all(['coin.webp', 'turf.jpg', 'stadium.jpg', 'logo.png', 'card_star.webp?v=1'].map(loadImg));
+  await Promise.race([document.fonts.load(FONT(40), 'ASF$0').catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
+  const wait = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms, null))]);
+  const [coinI, starI] = await Promise.all(['coin.webp', 'card_star.webp?v=1'].map(s => wait(loadImg(s), 12000)));
+  // the big pictures never hold the game up: the field and the stadium are painted again when they arrive
+  const later = (s, cn, paint, t) => { cn.paint = im => paint(cn.getContext('2d'), cn.width, cn.height, im); cn.paint(null); loadImg(s).then(im => { if (im) { cn.paint(im); t.needsUpdate = true } }) };
   const R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
   R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.02; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
   const aniso = Math.min(8, R.capabilities.getMaxAnisotropy());
@@ -30,9 +33,9 @@ export async function createView(cv, o = {}) {
     const p = new T.PMREMGenerator(R); S.environment = p.fromScene(e, .03).texture; S.environmentIntensity = 1.05; p.dispose() }
 
   // stadium behind the machine, darker towards the field
-  const bg = canvas(1600, 820, (c, w, h) => { if (stadI) { c.filter = 'blur(2.5px)'; const k = w / stadI.width * 1.04; c.drawImage(stadI, -w * .02, -26, stadI.width * k, stadI.height * k); c.filter = 'none' } c.fillStyle = '#050d24'; c.fillRect(0, 640, w, h);
-    c.fillStyle = vgrad(c, 0, h, '#030b2430', '#030b2466', '#030b24d0', '#030b24'); c.fillRect(0, 0, w, h) });
-  const bgT = tex(bg); S.background = bgT;
+  const paintBg = (c, w, h, stadI) => { c.clearRect(0, 0, w, h); if (stadI) { c.filter = 'blur(2.5px)'; const k = w / stadI.width * 1.04; c.drawImage(stadI, -w * .02, -26, stadI.width * k, stadI.height * k); c.filter = 'none' } c.fillStyle = '#050d24'; c.fillRect(0, 640, w, h);
+    c.fillStyle = vgrad(c, 0, h, '#030b2430', '#030b2466', '#030b24d0', '#030b24'); c.fillRect(0, 0, w, h) }, bg = canvas(1600, 820, () => {}), bgT = tex(bg); later('rush_stadium.webp?v=1', bg, paintBg, bgT);
+  S.background = bgT;
   const sun = new T.DirectionalLight('#fff3dc', 2.5); sun.position.set(-4.5, 15, 11); sun.target.position.set(0, 0, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(o.low ? 1024 : 2048, o.low ? 1024 : 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; sun.shadow.radius = 3;
   Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -7, near: 4, far: 32 }); S.add(sun, sun.target); S.add(new T.HemisphereLight('#bcd4ff', '#16361c', .75));
 
@@ -45,8 +48,8 @@ export async function createView(cv, o = {}) {
   const halo = (w, h, col, a, x, y, z, rx = 0) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: glowT, color: col, transparent: true, opacity: a, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); m.position.set(x, y, z); m.rotation.x = rx; S.add(m); return m };
 
   /* ---------- the field: turf, yard lines, goal line ---------- */
-  const PX = 160, turf = canvas(G.HW * 2 * PX, Math.round(G.L * PX), (c, w, h) => {
-    if (turfI) { c.drawImage(turfI, 160, 0, 1280, 900, 0, 0, w, h) } else { c.fillStyle = '#2c6b2a'; c.fillRect(0, 0, w, h) }
+  const PX = 160, paintTurf = (c, w, h, turfI) => {
+    if (turfI) { c.drawImage(turfI, 0, 0, w, h) } else { c.fillStyle = '#2c6b2a'; c.fillRect(0, 0, w, h) }
     c.fillStyle = 'rgba(10,54,20,.34)'; c.fillRect(0, 0, w, h); const z = v => v * PX, white = 'rgba(255,255,255,.88)';
     c.fillStyle = white; for (let k = 0; k < 5; k++) { const zz = 2.35 + k * 1.05; c.fillRect(0, z(zz) - 4, w, 8) }
     for (let k = 0; k < 25; k++) for (const x of [.34, .66]) c.fillRect(w * x - 14, z(2.35 + k * .21) - 2.5, 28, 5);
@@ -54,8 +57,8 @@ export async function createView(cv, o = {}) {
     const g = z(G.L) - 128; c.fillStyle = '#12408f'; c.fillRect(0, g, w, 128); c.fillStyle = 'rgba(255,255,255,.07)'; for (let x = -200; x < w; x += 70) { c.beginPath(); c.moveTo(x, z(G.L)); c.lineTo(x + 34, z(G.L)); c.lineTo(x + 34 + 60, g); c.lineTo(x + 60, g); c.fill() }
     c.fillStyle = '#fff'; c.fillRect(0, g - 10, w, 20); label(c, 'GOAL  LINE', w / 2, g + 70, 82, '#ffd34d', '#071a4a', .14);
     const v = c.createLinearGradient(0, 0, w, 0); v.addColorStop(0, 'rgba(0,10,0,.45)'); v.addColorStop(.08, 'rgba(0,10,0,0)'); v.addColorStop(.92, 'rgba(0,10,0,0)'); v.addColorStop(1, 'rgba(0,10,0,.45)'); c.fillStyle = v; c.fillRect(0, 0, w, h);
-  });
-  const floor = add(new T.PlaneGeometry(G.HW * 2, G.L), std({ map: tex(turf), color: '#d2dccf', roughness: .92, metalness: 0, envMapIntensity: .35 }), 0, .001, G.L / 2, 2); floor.rotation.x = -PI / 2;
+  }, turf = canvas(G.HW * 2 * PX, Math.round(G.L * PX), () => {}), turfT = tex(turf); later('rush_turf.webp?v=1', turf, paintTurf, turfT);
+  const floor = add(new T.PlaneGeometry(G.HW * 2, G.L), std({ map: turfT, color: '#d2dccf', roughness: .92, metalness: 0, envMapIntensity: .35 }), 0, .001, G.L / 2, 2); floor.rotation.x = -PI / 2;
   add(new T.BoxGeometry(G.HW * 2, .5, G.L), dark, 0, -.26, G.L / 2, 1);
   add(new T.BoxGeometry(G.HW * 2 + .04, .1, .08), gold, 0, -.03, G.L + .03); const lip = add(new T.BoxGeometry(G.HW * 2, .035, .03), neon('#ffc83d', 1.8), 0, -.12, G.L + .05, 0);
 
