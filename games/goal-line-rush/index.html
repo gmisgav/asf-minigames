@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ASF Goal Line Rush</title>
+<meta name="claude:search" content="ASF Goal Line Rush, an American Sports Fans free-play coin dozer (coin pusher): a 3D football field with real coin physics. Drop gold ASF coins above a moving blocking sled and push coins, gold bars, card pieces, footballs and bonus chips over the goal line to win Bonus Cash. Coins over the sidelines are lost. Collect A, S and F for the jackpot. Daily free coins.">
+<link href="../../shared/fonts/fonts.css?v=1" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/shell.css?v=2612304">
+<style>
+#start{background:linear-gradient(180deg,#030b2400 30%,#030b24e6 62%,#030b24 74%),linear-gradient(90deg,#030b24,#030b2400 14%,#030b2400 86%,#030b24) 50% 0/154vh 80% no-repeat,url(../../shared/img/card_rush.jpg) 50% 0/auto 80% no-repeat,#030b24}
+@media(min-aspect-ratio:8/5){#start{background:linear-gradient(180deg,#030b2400 26%,#030b24e0 56%,#030b24 90%),url(../../shared/img/card_rush.jpg) 50% 88%/cover no-repeat,#030b24}}
+#cv{touch-action:none;cursor:pointer}
+</style>
+<link rel="stylesheet" href="../../shared/stage.css?v=2612304">
+</head>
+<body>
+<canvas id="led"></canvas>
+<div id="app">
+  <div id="board">
+    <canvas id="cv" aria-label="A 3D football field covered with gold coins. A sled pushes them towards the goal line."></canvas>
+    <div id="banner" role="status" aria-live="polite"><div id="bTxt"></div><div id="bAmt"></div></div>
+  </div>
+  <div id="bar">
+    <a class="rnd" href="../../index.html" aria-label="Back to lobby"><svg viewBox="0 0 24 24" fill="#ffd34d" aria-hidden="true"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg></a>
+    <button class="rnd" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="#ffd34d" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+    <div class="wal bonus"><span class="coin" aria-hidden="true">$</span><div><small>BONUS CASH WON</small><b id="won">$0.00</b></div></div>
+    <div class="wal pad"><div><small class="keep">COINS LEFT</small><b id="coins">60</b></div></div>
+    <button id="act">DROP ›</button>
+  </div>
+</div>
+<canvas id="fx"></canvas>
+<div id="tcfg">TEST CONFIG FROM BACK OFFICE</div>
+<div class="over" id="start">
+  <div class="ttl">GOAL LINE RUSH</div>
+  <div class="sub" id="how">Drop coins and push the pile over the goal line. Everything that crosses it is yours!</div>
+  <button class="big" id="play">PLAY ›</button>
+  <a class="lobby" href="../../index.html">‹ Back to lobby</a>
+</div>
+<div class="over" id="out">
+  <div class="ttl" style="font-size:40px">NO COINS LEFT</div>
+  <div class="sub">You get <span id="perDay">60</span> free coins every day. Your field stays just as you left it. Come back tomorrow for more.</div>
+  <button class="big" id="refill">RESET COINS (DEMO) ›</button>
+  <a class="lobby" href="../../index.html">‹ Back to lobby</a>
+</div>
+<div class="over" id="menu" role="dialog" aria-label="Settings">
+  <div class="sheet">
+    <h2>SETTINGS</h2>
+    <p class="note" style="font-size:14px;text-align:left;color:#cfe0ff">Tap the field to drop a coin there. Coins and gold bars pushed over the goal line pay Bonus Cash; coins over the red sidelines are lost. FOOTBALL: coin shower. BLITZ: three long pushes. WALLS: closed sidelines. CARD: card pack piece. Collect A, S and F for the jackpot.</p>
+    <div class="row"><span>SOUND</span><button id="snd" aria-pressed="false"></button></div>
+    <button class="big" id="closeM">BACK TO GAME ›</button>
+    <a class="lobby" href="../../index.html">‹ Back to lobby</a>
+    <div class="note">Free play · <span id="perDay2">60</span> coins a day · demo prizes</div>
+  </div>
+</div>
+<script src="../../shared/mgart.js?v=1"></script>
+<script src="../../shared/stage.js?v=2612304"></script>
+<script src="../../shared/sound.js?v=1"></script>
+<script src="../../shared/coins.js?v=2612304"></script>
+<script src="../../shared/cards.js?v=2612304"></script>
+<script type="module" src="game.js?v=3"></script>
+</body>
+</html>

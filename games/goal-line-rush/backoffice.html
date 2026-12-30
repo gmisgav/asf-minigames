@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goal Line Rush · Back Office</title>
+<meta name="claude:search" content="Back office for ASF Goal Line Rush (free-play coin dozer): edit free coins per day, coin and gold bar values, the A-S-F jackpot, card pieces per pack and how often each special piece appears; a simulator plays the real coin physics and reports value per coin, cost per player per day, coins lost and jackpot odds; apply a test config to the game in this browser.">
+<link href="../../shared/fonts/fonts.css?v=1" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/backoffice.css">
+<style>
+.dl{width:100%;font-size:13px;border-collapse:collapse}
+.dl th,.dl td{padding:3px;border-top:1px solid var(--line);text-align:center}
+.dl td:first-child,.dl th:first-child{text-align:left;white-space:nowrap}
+.dl input,.dl select{width:100%;min-width:0;padding:4px 5px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <img src="../../shared/img/logo.png" alt="ASF">
+  <h1>BACK OFFICE · <span>GOAL LINE RUSH</span></h1>
+  <nav><a class="btn" href="../../index.html">‹ Portal</a><a class="btn" href="index.html">Open game ›</a></nav>
+</header>
+<main>
+  <div class="banner" id="live"><b>Test config is live in the game on this browser.</b><span>Players on other devices still get the defaults.</span><button id="clearLive" style="margin-left:auto">Remove test config</button></div>
+  <div class="col">
+    <section class="card">
+      <h2>Coins and prizes</h2>
+      <p class="h">Free play. Every coin or piece pushed over the goal line is won. Coins over the open sidelines are lost.</p>
+      <div class="g3">
+        <label>Free coins per day<input id="COINS" inputmode="numeric"></label>
+        <label>Gold coin ($)<input id="VAL" inputmode="decimal"></label>
+        <label>Gold bar ($)<input id="BAR" inputmode="decimal"></label>
+        <label>A-S-F jackpot ($)<input id="JP" inputmode="decimal"></label>
+        <label>Coins from a +COINS chip<input id="PLUS" inputmode="numeric"></label>
+        <label>Coins in a touchdown shower<input id="SHOWER" inputmode="numeric"></label>
+        <label>Card pieces per pack<input id="CARDS" inputmode="numeric"></label>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Special pieces</h2>
+      <p class="h">A dropped coin sometimes brings a special piece with it. Weight sets which one. A letter that is already on the field comes as a card piece instead.</p>
+      <div class="g3">
+        <label>One piece per ... coins<input id="EVERY" inputmode="decimal"></label>
+        <label>Most pieces on the field<input id="MAXITEMS" inputmode="numeric"></label>
+      </div>
+      <div id="mix"></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card">
+      <h2>Simulator</h2>
+      <p class="h">Plays the real coin physics of the game, one coin every 0.4 seconds at random spots, so it takes a while. The jackpot is rare: use the longest run to judge it.</p>
+      <div class="run">
+        <label>Coins to drop<select id="runs"><option>500</option><option selected>1000</option><option>3000</option></select></label>
+        <button class="primary" id="run">RUN SIMULATION</button>
+        <button id="apply">Apply to game (this browser)</button>
+        <button id="reset">Reset to defaults</button>
+        <button id="copy">Copy config</button>
+      </div>
+      <div id="prog"><i></i></div>
+      <div id="status">Showing the measured results of the default settings.</div>
+      <textarea id="json" readonly aria-label="Config JSON"></textarea>
+    </section>
+    <section class="card">
+      <h2>Results</h2>
+      <div id="kpis" class="kpis"></div>
+    </section>
+    <section class="card">
+      <h2>What crosses the goal line</h2>
+      <p class="h">Special pieces won per 100 dropped coins.</p>
+      <svg id="segC" class="chart" viewBox="0 0 760 250" role="img" aria-label="Special pieces won per 100 dropped coins"></svg>
+    </section>
+  </div>
+</main>
+<script src="../../shared/bo.js"></script>
+<script type="module">
+import RAPIER from '../../shared/vendor/rapier.js';
+import { DEFAULTS, KEY, load, createWorld, createRules, GEO } from './world.js';
+import START from './start.js';
+const { $, pc, usd, oneIn, kpi } = BO, CUR = load(), INT = ['COINS', 'PLUS', 'SHOWER', 'CARDS', 'MAXITEMS'], USD = ['VAL', 'BAR', 'JP'];
+const NAME = { card: 'Card piece', plus: '+COINS chip', blitz: 'BLITZ (3 long pushes)', wall: 'WALLS (sidelines closed)', ball: 'Football (coin shower)', bar: 'Gold bar', A: 'Letter A', S: 'Letter S', F: 'Letter F' }, KS = Object.keys(NAME);
+// measured with the defaults: 6,500 coins
+const BASE = { n: 6500, coin: 6263, side: 1087, jp: 6, extra: 405, card: 149, plus: 81, blitz: 76, wall: 55, ball: 56, bar: 34, A: 21, S: 21, F: 6 };
+$('mix').innerHTML = '<table class="dl"><thead><tr><th>Piece</th><th>Weight</th><th>Share</th></tr></thead><tbody>' + KS.map(k => `<tr><td>${NAME[k]}</td><td><input id="w_${k}" inputmode="decimal" aria-label="${NAME[k]} weight"></td><td id="p_${k}"></td></tr>`).join('') + '</tbody></table>';
+function fill(c) { INT.forEach(k => $(k).value = c[k]); USD.forEach(k => $(k).value = (c[k] / 100).toFixed(2)); $('EVERY').value = c.EVERY; KS.forEach(k => $('w_' + k).value = c.MIX[k]); share() }
+function read() { const r = BO.reader(), c = { MIX: {} }; INT.forEach(k => c[k] = Math.round(r.num($(k), k == 'CARDS' || k == 'COINS' ? 1 : 0, k == 'MAXITEMS' ? 30 : k == 'SHOWER' ? 60 : k == 'CARDS' ? 20 : 1000))); USD.forEach(k => c[k] = Math.round(r.num($(k), 0, 1e6) * 100)); c.EVERY = r.num($('EVERY'), 1, 1e4); KS.forEach(k => c.MIX[k] = r.num($('w_' + k), 0, 1e6)); if (!KS.some(k => c.MIX[k] > 0)) r.ok = false; return r.ok ? c : null }
+function share() { const c = read(); if (!c) return null; const tot = KS.reduce((a, k) => a + c.MIX[k], 0); KS.forEach(k => $('p_' + k).textContent = pc(c.MIX[k] / tot)); return c }
+function show(m, c) {
+  const n = m.n, per = (m.coin * c.VAL + m.bar * c.BAR + m.jp * c.JP) / n, x = m.extra / n, drops = c.COINS / (1 - Math.min(.9, x));
+  $('kpis').innerHTML = [kpi('Avg prize per coin', usd(per), 'coins ' + usd(m.coin * c.VAL / n) + ' + bars ' + usd(m.bar * c.BAR / n) + ' + jackpot ' + usd(m.jp * c.JP / n)), kpi('Cost per player per day', usd(per * drops), c.COINS + ' free coins + about ' + Math.round(drops - c.COINS) + ' won in play'), kpi('Coins lost over the sidelines', pc(m.side / (m.side + m.coin)), 'of all coins that leave the field'), kpi('A-S-F jackpot', oneIn(m.jp / n), 'per dropped coin, ' + m.jp + ' seen'), kpi('Card packs', m.card ? 'every ' + Math.round(c.CARDS * n / m.card) + ' coins' : 'none', ''), kpi('Coins simulated', n.toLocaleString('en-US'), '')].join('');
+  BO.bars($('segC'), KS.map(k => ({ card: 'CARD', plus: '+COINS', blitz: 'BLITZ', wall: 'WALLS', ball: 'BALL', bar: 'BAR' }[k] || k)), KS.map(k => m[k] / n * 100), { fmt: v => v.toFixed(2), color: i => ['#4aa3ff', '#35c15a', '#f07c0a', '#18a9d8', '#94461f', '#ffd34d', '#e2273a', '#2f7bff', '#35c15a'][i] });
+}
+const edited = () => { $('status').textContent = share() ? 'Settings changed. Run the simulation to see their results.' : 'Fix the fields marked in red first.' };
+document.addEventListener('input', e => { if (e.target.tagName == 'INPUT') edited() });
+let running = false;
+$('run').onclick = async () => {
+  const c = share(); if (!c) { edited(); return } if (running) return; running = true; $('run').disabled = true; $('status').textContent = 'Running…'; const t0 = performance.now(); await RAPIER.init();
+  const N = +$('runs').value, WARM = 150, F = createWorld(RAPIER, c), st = { coins: 0, set: {} }, R = createRules(c, F, st), m = { n: N, coin: 0, side: 0, jp: 0, extra: 0 }; KS.forEach(k => m[k] = 0); F.restore(START[0]); let base = 0;
+  await BO.chunk(N + WARM, i => { if (i == WARM) base = st.coins; F.drop((Math.random() - .5) * 2 * (GEO.HW - .8)); R.dropped(); for (let k = 0; k < 24; k++) { R.tick(1 / 60); for (const e of F.step()) if (e.type == 'out') { const o = R.out(e); if (i < WARM) continue; if (e.side != 'front') { if (e.kind == 'coin') m.side++ } else { m[e.kind]++; if (o.jp) m.jp++ } } } }, x => $('prog').firstChild.style.width = x * 100 + '%', 1);
+  m.extra = st.coins - base; F.world.free(); show(m, c); $('status').textContent = `Done: ${N.toLocaleString()} coins in ${((performance.now() - t0) / 1000).toFixed(0)} s.`; running = false; $('run').disabled = false;
+};
+fill(CUR); BO.wire(KEY, read, c => c, fill, DEFAULTS, () => show(BASE, DEFAULTS));
+if (CUR.custom) edited(); else show(BASE, DEFAULTS);
+</script>
+</body>
+</html>
