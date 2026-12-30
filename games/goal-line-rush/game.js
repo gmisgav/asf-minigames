@@ -144,7 +144,7 @@ async function start(d) {
   } catch (e) { console.error(e); view = null; $('how').textContent = 'This game needs 3D graphics, and this browser could not start them. Please try another browser or device.'; $('play').style.display = 'none'; return }
   // test helpers: #give=ball drops that piece on the field
   { const m = /give=(\w+)/.exec(HASH); if (m && KINDS[m[1]]) for (let i = 0; i < 5; i++) F.add(m[1], -3 + i * 1.5, 1.5, G.L - 1.2, [0, 0, 0, 1]) } if (/coins=(\d+)/.test(HASH)) S.coins = +RegExp.$1; if (/debug/.test(HASH)) window.RUSH = { F, view, S, CFG, drop, step, Ru, run(sec) { dead = true; for (let i = 0; i < sec * 60; i++) frame(last + 1000 / 60); dead = false; last = performance.now() } };
-  $('play').textContent = 'PLAY ›'; resize(); ui(); last = performance.now(); requestAnimationFrame(frame);
+  $('play').textContent = 'PLAY ›'; $('play').disabled = false; resize(); ui(); last = performance.now(); requestAnimationFrame(frame);
 }
 window.claude?.hot?.snapshot?.(() => { if (F) S.field = F.save(); return { S } });
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
